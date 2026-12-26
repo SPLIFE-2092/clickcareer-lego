@@ -1798,3 +1798,28 @@ body.dark-room .t.active{
   border-left: none !important;
   border-top: 2px solid var(--bdr) !important;
 }
+
+/* Desktop: hide mobile nav dropdown */
+#mobile-nav-select {
+  display: none;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--txt);
+  background: var(--bg2);
+  border: 1.5px solid var(--bdr);
+  border-radius: 9px;
+  font-family: var(--ui, inherit);
+  outline: none;
+  cursor: pointer;
+}
+@media (max-width: 768px) {
+  .tabs {
+    display: none !important;
+  }
+  #mobile-nav-select {
+    display: inline-block !important;
+    flex: 1;
+    max-width: 170px;
+  }
+}
