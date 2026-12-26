@@ -54,15 +54,53 @@ document.addEventListener('click', function(e){
       ]
     },
     {
-      cls: 'Class 10 — Chemistry',
+      cls: 'Class 10 — Ch 1: Reactions & Equations',
       items: [
-        { label: '1.1 Mg + O₂ → MgO (Flash!)', ids: ['Mg'], heat: 65 },
-        { label: '1.2 Pb(NO₃)₂ + KI → PbI₂↓ (Yellow)', ids: ['PbNO32', 'KI'] },
-        { label: '1.3 Zn + H₂SO₄ → ZnSO₄ + H₂↑', ids: ['Zn', 'H2SO4'] },
-        { label: 'Na₂SO₄ + BaCl₂ → BaSO₄↓ (White)', ids: ['Na2SO4', 'BaCl2'] },
-        { label: 'CaO + H₂O → Ca(OH)₂ (Slaking)', ids: ['CaO', 'H2O'] },
-        { label: 'NaHCO₃ + HCl → CO₂↑', ids: ['NaHCO3', 'HCl'] },
-        { label: 'Ethanol + Na → Sodium Ethoxide', ids: ['Ethanol', 'Na'] }
+        { label: '★ 1.1 Mg + O₂ → MgO (Flash)', ids: ['Mg'], heat: 65 },
+        { label: '★ 1.2 Pb(NO₃)₂ + KI → PbI₂↓', ids: ['PbNO32', 'KI'] },
+        { label: '★ 1.3 Zn + H₂SO₄ → H₂↑', ids: ['Zn', 'H2SO4'] },
+        { label: '★ CaO + H₂O → Ca(OH)₂', ids: ['CaO', 'H2O'] },
+        { label: '★ Ca(OH)₂ + CO₂ → CaCO₃↓', ids: ['CaOH2', 'CO2'] },
+        { label: '★ FeSO₄ → Fe₂O₃ + SO₂ + SO₃', ids: ['FeSO4'], heat: 85 },
+        { label: '★ CaCO₃ → CaO + CO₂↑', ids: ['CaCO3'], heat: 85 },
+        { label: '★ Pb(NO₃)₂ → PbO + NO₂↑', ids: ['PbNO32'], heat: 85 },
+        { label: '★ Fe + CuSO₄ → FeSO₄ + Cu', ids: ['Fe', 'CuSO4'] },
+        { label: '★ Na₂SO₄ + BaCl₂ → BaSO₄↓', ids: ['Na2SO4', 'BaCl2'] },
+        { label: '★ CuO + H₂ → Cu + H₂O', ids: ['CuO', 'H2'], heat: 65 },
+        { label: 'MnO₂ + HCl → Cl₂↑', ids: ['MnO2', 'HCl'] }
+      ]
+    },
+    {
+      cls: 'Class 10 — Ch 2: Acids, Bases & Salts',
+      items: [
+        { label: '★ HCl + NaOH → NaCl + H₂O', ids: ['HCl', 'NaOH'] },
+        { label: '★ Na₂CO₃ + HCl → CO₂↑', ids: ['Na2CO3', 'HCl'] },
+        { label: '★ NaHCO₃ + HCl → CO₂↑', ids: ['NaHCO3', 'HCl'] },
+        { label: '★ CuO + HCl → CuCl₂ + H₂O', ids: ['CuO', 'HCl'] },
+        { label: '★ Ca(OH)₂ + Cl₂ → CaOCl₂', ids: ['CaOH2', 'Cl2'] },
+        { label: '★ Plaster of Paris → Gypsum', ids: ['CaSO4', 'H2O'] }
+      ]
+    },
+    {
+      cls: 'Class 10 — Ch 3: Metals & Non-metals',
+      items: [
+        { label: '★ Na + H₂O → NaOH + H₂↑', ids: ['Na', 'H2O'] },
+        { label: '★ Thermite (Fe₂O₃ + Al)', ids: ['Fe2O3', 'Al'], heat: 85 },
+        { label: '★ Roasting (ZnS + O₂)', ids: ['ZnS', 'O2'], heat: 85 },
+        { label: '★ Calcination (ZnCO₃)', ids: ['ZnCO3'], heat: 85 },
+        { label: 'ZnO + C → Zn + CO↑', ids: ['ZnO', 'C'], heat: 85 },
+        { label: 'S + O₂ → SO₂↑', ids: ['S', 'O2'], heat: 60 }
+      ]
+    },
+    {
+      cls: 'Class 10 — Ch 4: Carbon & Compounds',
+      items: [
+        { label: '★ CH₄ + O₂ → CO₂ + H₂O', ids: ['CH4', 'O2'], heat: 60 },
+        { label: '★ Ethanol + KMnO₄', ids: ['Ethanol', 'KMnO4'] },
+        { label: '★ Ethanol + Na → H₂↑', ids: ['Ethanol', 'Na'] },
+        { label: '★ Ethanol + H₂SO₄ (Dehydration)', ids: ['Ethanol', 'H2SO4'], heat: 80 },
+        { label: '★ CH₃COOH + Na₂CO₃ → CO₂↑', ids: ['Na2CO3', 'CH3COOH'] },
+        { label: '★ CH₃COOH + NaHCO₃ → CO₂↑', ids: ['NaHCO3', 'CH3COOH'] }
       ]
     }
   ];
