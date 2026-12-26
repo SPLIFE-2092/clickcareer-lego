@@ -426,6 +426,128 @@
           }
         }
       }
+      // Make back-wall Periodic Table clickable -> opens interactive INL-style table
+      const ptHit = this.add.zone(pX + maxPTW / 2, pY + pH / 2, maxPTW, pH).setDepth(D_WALL + 2).setInteractive({ useHandCursor: true });
+      ptHit.on("pointerdown", () => this.openPeriodicTable());
+      this.add.text(pX + maxPTW / 2, pY + pH + 8, "Tap to explore", {
+        fontSize: "8.5px",
+        fontStyle: "bold",
+        color: "#0284c7",
+        fontFamily: "system-ui, sans-serif"
+      }).setOrigin(0.5, 0).setDepth(D_WALL + 1);
+    }
+
+    openPeriodicTable() {
+      if (this.openOverlay) {
+        this.openOverlay.destroy();
+        this.openOverlay = null;
+      }
+      const W = this.scale.width;
+      const H = this.scale.height;
+      const ov = this.add.container(0, 0).setDepth(D_MODAL);
+      const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x0f172a, 0.82).setInteractive();
+      const boxW = Math.min(W - 16, 680);
+      const boxH = Math.min(H - 16, 390);
+      const bx = (W - boxW) / 2;
+      const by = (H - boxH) / 2;
+
+      const panel = this.add.graphics();
+      panel.fillStyle(0x0f172a, 1);
+      panel.lineStyle(2.5, 0x38bdf8, 1);
+      panel.fillRoundedRect(bx, by, boxW, boxH, 12);
+      panel.strokeRoundedRect(bx, by, boxW, boxH, 12);
+
+      const title = this.add.text(bx + 14, by + 12, "INTERACTIVE PERIODIC TABLE", {
+        fontSize: "13px",
+        fontStyle: "bold",
+        color: "#e0f2fe",
+        fontFamily: "system-ui, sans-serif"
+      });
+      const closeBtn = this.add.text(bx + boxW - 12, by + 10, "CLOSE ✕", {
+        fontSize: "11px",
+        fontStyle: "bold",
+        color: "#0f172a",
+        backgroundColor: "#38bdf8",
+        padding: { x: 9, y: 4 },
+        fontFamily: "system-ui, sans-serif"
+      }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+
+      const infoBar = this.add.text(bx + boxW / 2, by + boxH - 22, "Tap any element to inspect its symbol, atomic number & group", {
+        fontSize: "11px",
+        fontStyle: "bold",
+        color: "#f8fafc",
+        backgroundColor: "#1e293b",
+        padding: { x: 10, y: 6 },
+        fontFamily: "system-ui, sans-serif"
+      }).setOrigin(0.5);
+
+      ov.add([dim, panel, title, closeBtn, infoBar]);
+
+      const elements = [
+        [1,"H","Hydrogen",0,0,"Nonmetal"],[2,"He","Helium",17,0,"Noble Gas"],
+        [3,"Li","Lithium",0,1,"Alkali Metal"],[4,"Be","Beryllium",1,1,"Alkaline Earth"],
+        [5,"B","Boron",12,1,"Metalloid"],[6,"C","Carbon",13,1,"Nonmetal"],[7,"N","Nitrogen",14,1,"Nonmetal"],[8,"O","Oxygen",15,1,"Nonmetal"],[9,"F","Fluorine",16,1,"Halogen"],[10,"Ne","Neon",17,1,"Noble Gas"],
+        [11,"Na","Sodium",0,2,"Alkali Metal"],[12,"Mg","Magnesium",1,2,"Alkaline Earth"],
+        [13,"Al","Aluminium",12,2,"Post-Transition"],[14,"Si","Silicon",13,2,"Metalloid"],[15,"P","Phosphorus",14,2,"Nonmetal"],[16,"S","Sulfur",15,2,"Nonmetal"],[17,"Cl","Chlorine",16,2,"Halogen"],[18,"Ar","Argon",17,2,"Noble Gas"],
+        [19,"K","Potassium",0,3,"Alkali Metal"],[20,"Ca","Calcium",1,3,"Alkaline Earth"],[21,"Sc","Scandium",2,3,"Transition"],[22,"Ti","Titanium",3,3,"Transition"],[23,"V","Vanadium",4,3,"Transition"],[24,"Cr","Chromium",5,3,"Transition"],[25,"Mn","Manganese",6,3,"Transition"],[26,"Fe","Iron",7,3,"Transition"],[27,"Co","Cobalt",8,3,"Transition"],[28,"Ni","Nickel",9,3,"Transition"],[29,"Cu","Copper",10,3,"Transition"],[30,"Zn","Zinc",11,3,"Transition"],[31,"Ga","Gallium",12,3,"Post-Transition"],[32,"Ge","Germanium",13,3,"Metalloid"],[33,"As","Arsenic",14,3,"Metalloid"],[34,"Se","Selenium",15,3,"Nonmetal"],[35,"Br","Bromine",16,3,"Halogen"],[36,"Kr","Krypton",17,3,"Noble Gas"],
+        [37,"Rb","Rubidium",0,4,"Alkali Metal"],[38,"Sr","Strontium",1,4,"Alkaline Earth"],[39,"Y","Yttrium",2,4,"Transition"],[40,"Zr","Zirconium",3,4,"Transition"],[41,"Nb","Niobium",4,4,"Transition"],[42,"Mo","Molybdenum",5,4,"Transition"],[43,"Tc","Technetium",6,4,"Transition"],[44,"Ru","Ruthenium",7,4,"Transition"],[45,"Rh","Rhodium",8,4,"Transition"],[46,"Pd","Palladium",9,4,"Transition"],[47,"Ag","Silver",10,4,"Transition"],[48,"Cd","Cadmium",11,4,"Transition"],[49,"In","Indium",12,4,"Post-Transition"],[50,"Sn","Tin",13,4,"Post-Transition"],[51,"Sb","Antimony",14,4,"Metalloid"],[52,"Te","Tellurium",15,4,"Metalloid"],[53,"I","Iodine",16,4,"Halogen"],[54,"Xe","Xenon",17,4,"Noble Gas"],
+        [55,"Cs","Cesium",0,5,"Alkali Metal"],[56,"Ba","Barium",1,5,"Alkaline Earth"],[72,"Hf","Hafnium",3,5,"Transition"],[73,"Ta","Tantalum",4,5,"Transition"],[74,"W","Tungsten",5,5,"Transition"],[75,"Re","Rhenium",6,5,"Transition"],[76,"Os","Osmium",7,5,"Transition"],[77,"Ir","Iridium",8,5,"Transition"],[78,"Pt","Platinum",9,5,"Transition"],[79,"Au","Gold",10,5,"Transition"],[80,"Hg","Mercury",11,5,"Transition"],[81,"Tl","Thallium",12,5,"Post-Transition"],[82,"Pb","Lead",13,5,"Post-Transition"],[83,"Bi","Bismuth",14,5,"Post-Transition"],[84,"Po","Polonium",15,5,"Metalloid"],[85,"At","Astatine",16,5,"Halogen"],[86,"Rn","Radon",17,5,"Noble Gas"],
+        [87,"Fr","Francium",0,6,"Alkali Metal"],[88,"Ra","Radium",1,6,"Alkaline Earth"],[104,"Rf","Rutherfordium",3,6,"Transition"],[105,"Db","Dubnium",4,6,"Transition"],[106,"Sg","Seaborgium",5,6,"Transition"],[107,"Bh","Bohrium",6,6,"Transition"],[108,"Hs","Hassium",7,6,"Transition"],[109,"Mt","Meitnerium",8,6,"Transition"],[110,"Ds","Darmstadtium",9,6,"Transition"],[111,"Rg","Roentgenium",10,6,"Transition"],[112,"Cn","Copernicium",11,6,"Transition"],[113,"Nh","Nihonium",12,6,"Post-Transition"],[114,"Fl","Flerovium",13,6,"Post-Transition"],[115,"Mc","Moscovium",14,6,"Post-Transition"],[116,"Lv","Livermorium",15,6,"Post-Transition"],[117,"Ts","Tennessine",16,6,"Halogen"],[118,"Og","Oganesson",17,6,"Noble Gas"]
+      ];
+      const catColor = {
+        "Alkali Metal": 0xef4444,
+        "Alkaline Earth": 0xf97316,
+        "Transition": 0x0ea5e9,
+        "Post-Transition": 0x14b8a6,
+        "Metalloid": 0xeab308,
+        "Nonmetal": 0x22c55e,
+        "Halogen": 0xa855f7,
+        "Noble Gas": 0xec4899
+      };
+
+      const cw = (boxW - 24) / 18;
+      const ch = Math.min(36, (boxH - 94) / 7);
+      const startX = bx + 12;
+      const startY = by + 40;
+
+      elements.forEach(([num, sym, name, col, row, cat]) => {
+        const cx = startX + col * cw + cw / 2;
+        const cy = startY + row * ch + ch / 2;
+        const tile = this.add.container(cx, cy);
+        const bg = this.add.graphics();
+        bg.fillStyle(catColor[cat] || 0x475569, 0.92);
+        bg.lineStyle(1, 0x0f172a, 0.6);
+        bg.fillRoundedRect(-cw / 2 + 1, -ch / 2 + 1, cw - 2, ch - 2, 3);
+        bg.strokeRoundedRect(-cw / 2 + 1, -ch / 2 + 1, cw - 2, ch - 2, 3);
+
+        const symT = this.add.text(0, 1, sym, {
+          fontSize: Math.max(7, Math.floor(cw * 0.38)) + "px",
+          fontStyle: "bold",
+          color: "#0f172a",
+          fontFamily: "system-ui, sans-serif"
+        }).setOrigin(0.5);
+        tile.add([bg, symT]);
+        if (cw >= 24) {
+          const numT = this.add.text(-cw / 2 + 3, -ch / 2 + 2, String(num), {
+            fontSize: "6px",
+            color: "#0f172a",
+            fontFamily: "system-ui, sans-serif"
+          });
+          tile.add(numT);
+        }
+        tile.setSize(cw, ch).setInteractive({ useHandCursor: true });
+        tile.on("pointerdown", () => {
+          infoBar.setText(`#${num}  ${sym} — ${name}  (${cat})`);
+          playTone("pop");
+        });
+        ov.add(tile);
+      });
+
+      closeBtn.on("pointerdown", () => {
+        ov.destroy();
+        this.openOverlay = null;
+      });
+      this.openOverlay = ov;
     }
 
     buildAlmirahs(W, H) {
