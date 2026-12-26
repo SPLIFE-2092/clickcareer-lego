@@ -3389,13 +3389,15 @@ function checkHeatRxn(){
   if(contents.includes('H2O2')&&temp>55)
     fire({n:'Thermal H₂O₂ Decomposition',e:'🌡️',eq:'2H₂O₂→[Δ] 2H₂O + O₂↑',desc:'Heat decomposes hydrogen peroxide into water and oxygen.',ty:'bubble',col:'#a0e0a0',pH:6.5,prods:[],ids:[...contents]});
   else if(contents.includes('Mg')&&temp>=200&&heatPwr>20){
-    (function(){
+    if(!window._mgFlashing){
+      window._mgFlashing=true;
+      const host=document.getElementById('scene')||document.body;
       const fl=document.createElement('div');
-      fl.style.cssText='position:fixed;inset:0;background:#ffffff;z-index:99999;pointer-events:none;opacity:0.96;transition:opacity 1.5s ease-out;';
-      document.body.appendChild(fl);
-      requestAnimationFrame(()=>{ requestAnimationFrame(()=>{ fl.style.opacity='0'; }); });
-      setTimeout(()=>fl.remove(),1650);
-    })();
+      fl.style.cssText='position:absolute;inset:0;background:radial-gradient(circle,#ffffff 0%,#fef9c3 45%,rgba(255,255,255,0) 80%);z-index:99;pointer-events:none;opacity:0.95;';
+      host.appendChild(fl);
+      fl.animate([{opacity:0.98},{opacity:0.85,offset:0.25},{opacity:0}],{duration:1100,easing:'ease-out',fill:'forwards'});
+      setTimeout(()=>{ fl.remove(); window._mgFlashing=false; },1150);
+    }
     fire({n:'Magnesium Combustion',e:'✨',eq:'2Mg + O₂ →[Δ] 2MgO (blinding white)',desc:'Mg ignites around 650°C with blinding white light, forming white MgO ash.',ty:'explode',col:'#ffffff',pH:null,prods:['MgO'],ids:[...contents]});
   }
   else if(contents.includes('CuOH2')&&temp>80)
