@@ -295,9 +295,23 @@ html, body {
   flex: 1;
   overflow: hidden;
   background-color: var(--board-bg);
-  background-image: radial-gradient(var(--board-grid) 1px, transparent 1px);
-  background-size: 22px 22px;
+  background-image:
+    linear-gradient(to top, #e2e8f0 0px, #f1f5f9 8px, #f8fafc 46px, transparent 46px),
+    radial-gradient(var(--board-grid) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px;
   touch-action: none;
+}
+
+.board::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 46px;
+  height: 2px;
+  background: #cbd5e1;
+  pointer-events: none;
+  z-index: 1;
 }
 
 .board-empty {

@@ -134,26 +134,25 @@
     }
     const obj = objectsDB[id];
     const rect = board.getBoundingClientRect();
-    const minX = 12;
-    const maxX = Math.max(minX, rect.width - 108);
-    const minY = 50;
-    const maxY = Math.max(minY, rect.height - 126);
+    const isTableItem = ["burner", "watch-glass", "test-tube", "conical-flask"].includes(id);
+    const slotW = rect.width > 500 ? 118 : 104;
+    const sameZone = Object.values(items).filter(
+      (it) => ["burner", "watch-glass", "test-tube", "conical-flask"].includes(it.id) === isTableItem
+    );
+    const idx = sameZone.length;
+    const maxCols = Math.max(2, Math.floor((rect.width - 24) / slotW));
+    const col = idx % maxCols;
+    const row = Math.floor(idx / maxCols);
+    const startX = Math.max(12, (rect.width - Math.min(maxCols, idx + 1) * slotW) / 2);
+    const x = Math.min(rect.width - 104, startX + col * slotW);
 
-    // Place naturally on the table, avoiding overlap with existing objects
-    let x = minX + Math.random() * (maxX - minX);
-    let y = minY + Math.random() * (maxY - minY);
-    const existing = Object.values(items);
-    for (let attempt = 0; attempt < 24; attempt++) {
-      const cx = minX + Math.random() * (maxX - minX);
-      const cy = minY + Math.random() * (maxY - minY);
-      const tooClose = existing.some((it) => Math.hypot(it.x - cx, it.y - cy) < 108);
-      if (!tooClose) {
-        x = cx;
-        y = cy;
-        break;
-      }
-      x = cx;
-      y = cy;
+    let y;
+    if (isTableItem) {
+      // Rest neatly on the lab table bench
+      y = Math.max(170, rect.height - 154 - row * 116);
+    } else {
+      // Tools & chemicals arranged cleanly in the upper workspace
+      y = Math.min(rect.height - 260, 52 + row * 112);
     }
 
     const el = document.createElement("div");
