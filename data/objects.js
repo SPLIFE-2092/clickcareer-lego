@@ -10,6 +10,14 @@ window.CC_OBJECTS = {
       <path d="M8 38H3M72 38h5" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
     </svg>`
   },
+  "safety-gloves": {
+    id: "safety-gloves",
+    label: "Lab Gloves",
+    keywords: ["gloves", "dastane", "hand protection", "safety"],
+    svg: `<svg viewBox="0 0 80 80" fill="none">
+      <path d="M24 58 V30 A4 4 0 0 1 32 30 V42 V24 A4 4 0 0 1 40 24 V42 V22 A4 4 0 0 1 48 22 V42 V28 A4 4 0 0 1 56 28 V54 Q56 64 40 64 Q24 64 24 58 Z" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="2.5"/>
+    </svg>`
+  },
   "magnesium-ribbon": {
     id: "magnesium-ribbon",
     label: "Magnesium Ribbon",

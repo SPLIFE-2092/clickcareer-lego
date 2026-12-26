@@ -25,7 +25,7 @@
   resultObs.textContent = activity.observation;
   resultSafety.textContent = activity.safety;
 
-  // Keep mobile keyboard CLOSED unless student explicitly taps Type
+  // Keep mobile keyboard CLOSED unless student taps Type
   searchInput.setAttribute("inputmode", "none");
   const kbdBtn = document.createElement("button");
   kbdBtn.type = "button";
@@ -121,12 +121,16 @@
     if (navigator.vibrate) navigator.vibrate(ms);
   }
 
-  // Activity state
+  // Almirah inventories
+  const EQUIPMENT_IDS = ["conical-flask", "test-tube", "tongs", "burner", "watch-glass", "safety-goggles", "safety-gloves", "sandpaper"];
+  const CHEMICAL_IDS = ["magnesium-ribbon", "lead-nitrate", "potassium-iodide", "zinc-granules", "dilute-acid"];
   const CHEMICALS = ["lead-nitrate", "potassium-iodide", "dilute-acid"];
+
   let state = {
     cleaned: false,
     holdingRibbon: false,
     gogglesOn: false,
+    glovesOn: false,
     burnerOn: false,
     burned: false,
     hasLead: false,
@@ -139,7 +143,7 @@
   };
 
   let sceneRef = null;
-  let items = {}; // id -> Phaser Container (with Arcade body)
+  let items = {}; // id -> Phaser Container
 
   function updateStepUI(delayResult = false) {
     if (state.done) {
@@ -159,21 +163,16 @@
     stepPill.classList.remove("done");
     resultCard.classList.remove("show");
 
-    if (!state.gogglesOn) {
-      stepPill.textContent = "Pehle Safety Goggles student ko pehnao!";
-      return;
-    }
-
     const missing = activity.required.filter((r) => !items[r]);
     if (missing.length > 0) {
-      stepPill.textContent = `Search karke ${missing.length} aur cheez lab table par laao`;
+      stepPill.textContent = `Almirah OPEN karo aur ${missing.length} aur cheez table par laao`;
       return;
     }
 
     if (activityId === "activity-1-1") {
       if (!state.cleaned) stepPill.textContent = "Sandpaper ko Magnesium Ribbon par drag karo";
       else if (!state.holdingRibbon) stepPill.textContent = "Ab Pair of Tongs se saaf Ribbon ko pakdo!";
-      else if (!state.burnerOn) stepPill.textContent = "Ab Burner ka switch ON karo!";
+      else if (!state.burnerOn) stepPill.textContent = "Ab Burner par tap karke switch ON karo!";
       else if (!state.burned) stepPill.textContent = "Ab Tongs + Ribbon ko Burner flame par le jaao!";
     } else if (activityId === "activity-1-2") {
       if (!state.hasLead) stepPill.textContent = "Lead Nitrate ko Test Tube par drag karo";
@@ -185,7 +184,7 @@
     }
   }
 
-  // Search dropdown (unchanged)
+  // Search bar opens the matching almirah & glows the searched item!
   function renderSearch(query) {
     const q = query.trim().toLowerCase();
     const list = Object.values(objectsDB).filter((obj) => {
@@ -219,10 +218,14 @@
   searchResults.addEventListener("click", (e) => {
     const btn = e.target.closest(".search-item");
     if (!btn) return;
-    if (sceneRef) sceneRef.spawnItem(btn.dataset.id);
+    const id = btn.dataset.id;
     searchInput.value = "";
     searchResults.classList.remove("open");
     searchInput.blur();
+    if (sceneRef) {
+      const which = EQUIPMENT_IDS.includes(id) ? "equipment" : "chemicals";
+      sceneRef.openAlmirah(which, id);
+    }
   });
 
   hintBtn.addEventListener("click", () => hintBox.classList.toggle("show"));
@@ -231,6 +234,7 @@
       cleaned: false,
       holdingRibbon: false,
       gogglesOn: false,
+      glovesOn: false,
       burnerOn: false,
       burned: false,
       hasLead: false,
@@ -249,13 +253,15 @@
     showToast("Lab table reset ho gaya!");
   });
 
-  // Strict depth constants
+  // Strict depth layers
   const D_WALL = 0;
-  const D_STUDENT = 10;
+  const D_ALMIRAH = 6;
+  const D_STUDENT = 12;
   const D_TABLE = 20;
   const D_SHADOW = 25;
   const D_OBJ = 30;
   const D_FX = 60;
+  const D_MODAL = 90;
 
   class LabScene extends Phaser.Scene {
     constructor() {
@@ -265,36 +271,44 @@
     create() {
       sceneRef = this;
       items = {};
+      this.openOverlay = null;
       const W = this.scale.width;
       const H = this.scale.height;
+
+      // Narrower center lab table between left & right almirahs
+      this.almW = Math.max(76, Math.min(148, Math.round(W * 0.2)));
+      this.tableX = this.almW + 8;
+      this.tableW = W - (this.almW + 8) * 2;
       this.tableTopY = Math.round(H * 0.68);
-      this.studentX = Math.round(W * 0.44);
-      this.studentY = this.tableTopY + 12; // Waist-down hidden behind table!
+      this.studentX = Math.round(W * 0.5);
+      this.studentY = this.tableTopY + 12;
 
       this.makeParticleTexture();
       this.drawBackWall(W, H);
+      this.buildAlmirahs(W, H);
       this.buildStudent();
       this.buildTableCollider(W, H);
       this.buildMuteButton(W);
 
-      // Physics group for draggable table objects
       this.itemGroup = this.physics.add.group();
       this.physics.add.collider(this.itemGroup, this.tableStatic);
       this.physics.add.collider(this.itemGroup, this.itemGroup);
 
-      // Main apparatus on the bench (burner is now movable!)
+      // Default table items: Goggles & Gloves ALWAYS sit on the table (no forced step!)
+      this.spawnItem("safety-goggles", true, false, this.tableX + 38);
+      this.spawnItem("safety-gloves", true, false, this.tableX + 96);
+
       if (activityId === "activity-1-1") {
-        this.spawnItem("burner", true, false);
-        this.spawnItem("safety-goggles", true);
+        // Burner FIXED on table; watch-glass below/beside it so ash falls in
+        this.spawnItem("burner", true, true, this.tableX + this.tableW - 62);
+        this.spawnItem("watch-glass", true, false, this.tableX + this.tableW - 140);
       } else if (activityId === "activity-1-2") {
-        this.spawnItem("test-tube", true, true);
-        this.spawnItem("safety-goggles", true);
+        this.spawnItem("test-tube", true, true, this.tableX + this.tableW - 76);
       } else if (activityId === "activity-1-3") {
-        this.spawnItem("conical-flask", true, true);
-        this.spawnItem("safety-goggles", true);
+        this.spawnItem("conical-flask", true, true, this.tableX + this.tableW - 76);
       }
 
-      // Continuous flame particles on fixed burner (only when ON!)
+      // Continuous flame particles on fixed burner (only when ON)
       this.time.addEvent({
         delay: 85,
         loop: true,
@@ -303,7 +317,7 @@
             const b = items["burner"];
             const isDazzling = state.burned;
             const col = isDazzling ? 0xffffff : Math.random() > 0.4 ? 0xfbbf24 : 0xf97316;
-            this.burstParticles(b.x, b.y - 32, col, isDazzling ? 5 : 2, -62, isDazzling ? 26 : 12, isDazzling ? 460 : 340, isDazzling ? 1.25 : 0.72);
+            this.burstParticles(b.x, b.y - 44, col, isDazzling ? 5 : 2, -62, isDazzling ? 24 : 10, isDazzling ? 460 : 340, isDazzling ? 1.2 : 0.7);
           }
         }
       });
@@ -315,19 +329,18 @@
         callback: () => {
           if (activityId === "activity-1-3" && state.hasAcid && items["conical-flask"]) {
             const f = items["conical-flask"];
-            this.burstParticles(f.x + Phaser.Math.Between(-15, 15), f.y + 8, 0xe0f2fe, 2, -72, 16, 680, 0.7);
+            this.burstParticles(f.x + Phaser.Math.Between(-14, 14), f.y + 8, 0xe0f2fe, 2, -72, 14, 680, 0.7);
           }
         }
       });
 
-      // Temperature readout for 1.3
       if (activityId === "activity-1-3") {
-        this.tempText = this.add.text(W - 14, this.tableTopY - 22, "Temp: 25°C", {
-          fontSize: "12px",
+        this.tempText = this.add.text(this.tableX + this.tableW - 12, this.tableTopY - 94, "Temp: 25°C", {
+          fontSize: "11px",
           fontStyle: "bold",
           color: "#0f172a",
           backgroundColor: "rgba(255,255,255,0.92)",
-          padding: { x: 8, y: 4 },
+          padding: { x: 7, y: 3 },
           fontFamily: "system-ui, sans-serif"
         }).setOrigin(1, 1).setDepth(D_FX);
       }
@@ -348,55 +361,26 @@
       g.destroy();
     }
 
-    // Layer 1: Back wall (depth 0)
     drawBackWall(W, H) {
       const g = this.add.graphics().setDepth(D_WALL);
-      const tY = this.tableTopY;
-
       g.fillGradientStyle(0xe8f1f8, 0xe8f1f8, 0xf8fafc, 0xf8fafc, 1);
-      g.fillRect(0, 0, W, tY);
-
-      // Subtle light tiles
+      g.fillRect(0, 0, W, H);
       g.lineStyle(1, 0xd8e4ef, 0.8);
-      for (let x = 0; x < W; x += 48) g.lineBetween(x, 0, x, tY);
-      for (let y = 0; y < tY; y += 38) g.lineBetween(0, y, W, y);
+      for (let x = 0; x < W; x += 48) g.lineBetween(x, 0, x, this.tableTopY);
+      for (let y = 0; y < this.tableTopY; y += 38) g.lineBetween(0, y, W, y);
 
-      // Left wooden shelf with reagent bottles
-      const shelfW = Math.min(200, Math.round(W * 0.3));
-      const shelfX = 16;
-      const shelfY = Math.round(H * 0.28);
-      g.fillStyle(0x94a3b8, 0.22);
-      g.fillRoundedRect(shelfX + 4, shelfY + 6, shelfW, 12, 4);
-      g.fillStyle(0x8b5a2b, 1);
-      g.fillRoundedRect(shelfX, shelfY, shelfW, 12, 4);
-      g.fillStyle(0x6d4520, 1);
-      g.fillRect(shelfX + 14, shelfY + 12, 8, 16);
-      g.fillRect(shelfX + shelfW - 22, shelfY + 12, 8, 16);
-
-      const bottleColors = [0x0284c7, 0xdc2626, 0x16a34a, 0xd97706];
-      const count = Math.max(2, Math.floor((shelfW - 20) / 36));
-      for (let i = 0; i < count; i++) {
-        const bx = shelfX + 18 + i * 36;
-        g.fillStyle(bottleColors[i % bottleColors.length], 0.88);
-        g.fillRoundedRect(bx, shelfY - 34, 22, 34, 5);
-        g.fillStyle(0x475569, 1);
-        g.fillRect(bx + 5, shelfY - 40, 12, 6);
-        g.fillStyle(0xffffff, 0.88);
-        g.fillRect(bx + 3, shelfY - 22, 16, 10);
-      }
-
-      // Right REAL Periodic Table poster (18-column standard layout)
-      const pW = Math.min(252, Math.round(W * 0.34));
-      const pH = Math.round(pW * 0.56);
-      const pX = W - pW - 14;
-      const pY = Math.round(H * 0.11);
+      // Centered REAL 18-column Periodic Table chart on the back wall (no dummy shelf!)
+      const maxPTW = Math.max(140, Math.min(270, this.tableW - 24));
+      const pH = Math.round(maxPTW * 0.52);
+      const pX = Math.round((W - maxPTW) / 2);
+      const pY = Math.round(H * 0.08);
       g.fillStyle(0xffffff, 1);
-      g.lineStyle(2.5, 0x334155, 1);
-      g.fillRoundedRect(pX, pY, pW, pH, 6);
-      g.strokeRoundedRect(pX, pY, pW, pH, 6);
+      g.lineStyle(2, 0x334155, 1);
+      g.fillRoundedRect(pX, pY, maxPTW, pH, 5);
+      g.strokeRoundedRect(pX, pY, maxPTW, pH, 5);
 
-      this.add.text(pX + pW / 2, pY + 9, "PERIODIC TABLE OF ELEMENTS", {
-        fontSize: Math.max(7, Math.round(pW * 0.036)) + "px",
+      this.add.text(pX + maxPTW / 2, pY + 8, "PERIODIC TABLE OF ELEMENTS", {
+        fontSize: Math.max(6, Math.round(maxPTW * 0.032)) + "px",
         fontStyle: "bold",
         color: "#0f172a",
         fontFamily: "system-ui, sans-serif"
@@ -411,36 +395,29 @@
         ["Cs","Ba","*","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn"],
         ["Fr","Ra","**","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"]
       ];
-      const cols = 18;
-      const rows = 7;
-      const cw = (pW - 12) / cols;
-      const ch = (pH - 24) / rows;
-      const showText = cw >= 10;
-      const symFont = Math.max(5, Math.floor(cw * 0.48)) + "px";
-
-      const getElemColor = (c, sym) => {
-        if (sym === "H") return 0xbbf7d0;
-        if (c === 17) return 0xe9d5ff; // noble gases
-        if (c === 16) return 0xfef08a; // halogens
-        if (c === 0) return 0xfecaca;  // alkali
-        if (c === 1) return 0xfed7aa;  // alkaline earth
-        if (c >= 2 && c <= 11) return 0xbae6fd; // transition
-        if (c >= 12 && c <= 15) return 0xbbf7d0; // post-transition / nonmetals
-        return 0xe2e8f0;
+      const cw = (maxPTW - 10) / 18;
+      const ch = (pH - 22) / 7;
+      const showText = cw >= 9.5;
+      const symFont = Math.max(5, Math.floor(cw * 0.46)) + "px";
+      const getCol = (c, s) => {
+        if (s === "H") return 0xbbf7d0;
+        if (c === 17) return 0xe9d5ff;
+        if (c === 16) return 0xfef08a;
+        if (c === 0) return 0xfecaca;
+        if (c === 1) return 0xfed7aa;
+        if (c >= 2 && c <= 11) return 0xbae6fd;
+        return 0xbbf7d0;
       };
-
-      for (let r = 0; r < rows; r++) {
-        for (let c = 0; c < cols; c++) {
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 18; c++) {
           const sym = ptRows[r][c];
           if (!sym) continue;
-          const ex = pX + 6 + c * cw;
-          const ey = pY + 18 + r * ch;
-          g.fillStyle(getElemColor(c, sym), 1);
-          g.fillRect(ex, ey, cw - 1, ch - 1);
-          g.lineStyle(0.5, 0x94a3b8, 0.7);
-          g.strokeRect(ex, ey, cw - 1, ch - 1);
+          const ex = pX + 5 + c * cw;
+          const ey = pY + 17 + r * ch;
+          g.fillStyle(getCol(c, sym), 1);
+          g.fillRect(ex, ey, cw - 0.8, ch - 0.8);
           if (showText) {
-            this.add.text(ex + (cw - 1) / 2, ey + (ch - 1) / 2, sym, {
+            this.add.text(ex + (cw - 0.8) / 2, ey + (ch - 0.8) / 2, sym, {
               fontSize: symFont,
               fontStyle: "bold",
               color: "#0f172a",
@@ -451,187 +428,283 @@
       }
     }
 
-    // Layer 2: Large Student behind the table (depth 10)
+    buildAlmirahs(W, H) {
+      const aY = Math.round(H * 0.14);
+      const aH = Math.round(H * 0.82);
+      const aW = this.almW;
+
+      const drawOne = (x, title, accent, which) => {
+        const g = this.add.graphics().setDepth(D_ALMIRAH);
+        // Cabinet body
+        g.fillStyle(0x334155, 1);
+        g.fillRoundedRect(x, aY, aW, aH, 8);
+        // Double closed doors
+        g.fillStyle(accent, 1);
+        g.lineStyle(2, 0x1e293b, 1);
+        g.fillRoundedRect(x + 5, aY + 26, aW / 2 - 7, aH - 34, 4);
+        g.strokeRoundedRect(x + 5, aY + 26, aW / 2 - 7, aH - 34, 4);
+        g.fillRoundedRect(x + aW / 2 + 2, aY + 26, aW / 2 - 7, aH - 34, 4);
+        g.strokeRoundedRect(x + aW / 2 + 2, aY + 26, aW / 2 - 7, aH - 34, 4);
+        // Handles
+        g.fillStyle(0xe2e8f0, 1);
+        g.fillRect(x + aW / 2 - 8, aY + aH / 2 - 14, 4, 28);
+        g.fillRect(x + aW / 2 + 4, aY + aH / 2 - 14, 4, 28);
+
+        this.add.text(x + aW / 2, aY + 13, title, {
+          fontSize: aW < 95 ? "8.5px" : "10.5px",
+          fontStyle: "bold",
+          color: "#ffffff",
+          fontFamily: "system-ui, sans-serif"
+        }).setOrigin(0.5).setDepth(D_ALMIRAH + 1);
+
+        const openBtn = this.add.text(x + aW / 2, aY + aH / 2 + 34, "OPEN", {
+          fontSize: aW < 95 ? "10px" : "12px",
+          fontStyle: "bold",
+          color: "#0f172a",
+          backgroundColor: "#ffffff",
+          padding: { x: 10, y: 5 },
+          fontFamily: "system-ui, sans-serif"
+        }).setOrigin(0.5).setDepth(D_ALMIRAH + 2).setInteractive({ useHandCursor: true });
+
+        openBtn.on("pointerdown", () => this.openAlmirah(which, null));
+      };
+
+      drawOne(0, "EQUIPMENT", 0x475569, "equipment");
+      drawOne(W - aW, "CHEMICALS", 0x0f766e, "chemicals");
+    }
+
+    // Zoomed-in Almirah modal inside Phaser
+    openAlmirah(which, highlightId = null) {
+      if (this.openOverlay) {
+        this.openOverlay.destroy();
+        this.openOverlay = null;
+      }
+      const W = this.scale.width;
+      const H = this.scale.height;
+      const list = which === "equipment" ? EQUIPMENT_IDS : CHEMICAL_IDS;
+      const selected = new Set();
+
+      // Subtle camera zoom-in feel
+      this.tweens.add({ targets: this.cameras.main, zoom: 1.04, duration: 200, ease: "Quad.easeOut" });
+
+      const ov = this.add.container(0, 0).setDepth(D_MODAL);
+      const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x0f172a, 0.72).setInteractive();
+      const boxW = Math.min(W - 24, 520);
+      const boxH = Math.min(H - 24, 420);
+      const bx = (W - boxW) / 2;
+      const by = (H - boxH) / 2;
+
+      const panel = this.add.graphics();
+      panel.fillStyle(0xf8fafc, 1);
+      panel.lineStyle(3, which === "equipment" ? 0x334155 : 0x0f766e, 1);
+      panel.fillRoundedRect(bx, by, boxW, boxH, 14);
+      panel.strokeRoundedRect(bx, by, boxW, boxH, 14);
+
+      const title = this.add.text(bx + 16, by + 16, which === "equipment" ? "EQUIPMENT ALMIRAH (Tap to select)" : "CHEMICALS ALMIRAH (Tap to select)", {
+        fontSize: "13px",
+        fontStyle: "bold",
+        color: "#0f172a",
+        fontFamily: "system-ui, sans-serif"
+      });
+
+      const closeBtn = this.add.text(bx + boxW - 14, by + 14, "CLOSE & TAKE →", {
+        fontSize: "12px",
+        fontStyle: "bold",
+        color: "#ffffff",
+        backgroundColor: "#0284c7",
+        padding: { x: 10, y: 5 },
+        fontFamily: "system-ui, sans-serif"
+      }).setOrigin(1, 0).setInteractive({ useHandCursor: true });
+
+      ov.add([dim, panel, title, closeBtn]);
+
+      const cols = boxW > 380 ? 3 : 2;
+      const pad = 14;
+      const cardW = (boxW - pad * (cols + 1)) / cols;
+      const cardH = 88;
+
+      list.forEach((id, i) => {
+        const col = i % cols;
+        const row = Math.floor(i / cols);
+        const cx = bx + pad + col * (cardW + pad) + cardW / 2;
+        const cy = by + 56 + row * (cardH + 10) + cardH / 2;
+        const isGlow = highlightId === id;
+
+        const card = this.add.container(cx, cy);
+        const bg = this.add.graphics();
+        const drawBg = (sel) => {
+          bg.clear();
+          bg.fillStyle(sel ? 0xdcfce7 : isGlow ? 0xfef9c3 : 0xffffff, 1);
+          bg.lineStyle(sel ? 3 : isGlow ? 3 : 1.5, sel ? 0x16a34a : isGlow ? 0xeab308 : 0xcbd5e1, 1);
+          bg.fillRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 10);
+          bg.strokeRoundedRect(-cardW / 2, -cardH / 2, cardW, cardH, 10);
+        };
+        drawBg(false);
+
+        const art = this.drawItemGraphic(id);
+        art.setScale(0.75).setPosition(0, -10);
+        const lbl = this.add.text(0, 26, objectsDB[id] ? objectsDB[id].label : id, {
+          fontSize: "10.5px",
+          fontStyle: "bold",
+          color: "#0f172a",
+          align: "center",
+          wordWrap: { width: cardW - 10 },
+          fontFamily: "system-ui, sans-serif"
+        }).setOrigin(0.5);
+
+        card.add([bg, art, lbl]);
+        card.setSize(cardW, cardH).setInteractive({ useHandCursor: true });
+
+        if (isGlow) {
+          this.tweens.add({ targets: card, scale: 1.06, duration: 400, yoyo: true, repeat: -1 });
+        }
+
+        card.on("pointerdown", () => {
+          if (selected.has(id)) {
+            selected.delete(id);
+            drawBg(false);
+          } else {
+            selected.add(id);
+            drawBg(true);
+            playTone("pop");
+          }
+        });
+
+        ov.add(card);
+      });
+
+      closeBtn.on("pointerdown", () => {
+        this.tweens.add({ targets: this.cameras.main, zoom: 1, duration: 200, ease: "Quad.easeOut" });
+        ov.destroy();
+        this.openOverlay = null;
+        // Fly selected items to the lab table!
+        selected.forEach((id) => this.spawnItem(id, false, false));
+        updateStepUI();
+      });
+
+      this.openOverlay = ov;
+    }
+
     buildStudent() {
       const c = this.add.container(this.studentX, this.studentY).setDepth(D_STUDENT);
-      const s = this.scale.height < 520 ? 0.92 : 1.18;
+      const s = this.scale.height < 520 ? 0.9 : 1.15;
       c.setScale(s);
       this.studentBaseScale = s;
 
-      // White lab coat / torso
       const body = this.add.graphics();
       body.fillStyle(0xffffff, 1);
       body.lineStyle(3, 0x0284c7, 1);
-      body.fillRoundedRect(-58, -108, 116, 120, 28);
-      body.strokeRoundedRect(-58, -108, 116, 120, 28);
+      body.fillRoundedRect(-56, -106, 112, 118, 28);
+      body.strokeRoundedRect(-56, -106, 112, 118, 28);
       body.fillStyle(0x0284c7, 1);
-      body.fillTriangle(-17, -108, 17, -108, 0, -68);
+      body.fillTriangle(-16, -106, 16, -106, 0, -66);
       body.lineStyle(2, 0x94a3b8, 1);
-      body.lineBetween(0, -68, 0, 12);
+      body.lineBetween(0, -66, 0, 12);
 
-      // Head group (for head shake on wrong step!)
-      const headGrp = this.add.container(0, -142);
+      const headGrp = this.add.container(0, -140);
       const head = this.add.graphics();
       head.fillStyle(0xfed7aa, 1);
       head.lineStyle(3, 0x9a3412, 1);
-      head.fillCircle(0, 0, 38);
-      head.strokeCircle(0, 0, 38);
+      head.fillCircle(0, 0, 36);
+      head.strokeCircle(0, 0, 36);
       head.fillStyle(0x1e293b, 1);
       head.beginPath();
-      head.arc(0, -6, 39, Math.PI, Math.PI * 2);
+      head.arc(0, -6, 37, Math.PI, Math.PI * 2);
       head.closePath();
       head.fillPath();
 
-      const leftEye = this.add.circle(-13, 2, 4.2, 0x0f172a);
-      const rightEye = this.add.circle(13, 2, 4.2, 0x0f172a);
-
+      const leftEye = this.add.circle(-12, 2, 4, 0x0f172a);
+      const rightEye = this.add.circle(12, 2, 4, 0x0f172a);
       const mouth = this.add.graphics();
       mouth.lineStyle(3, 0x9a3412, 1);
       mouth.beginPath();
-      mouth.arc(0, 12, 10, 0.2, Math.PI - 0.2);
+      mouth.arc(0, 11, 9, 0.2, Math.PI - 0.2);
       mouth.strokePath();
 
       const goggles = this.add.graphics();
       goggles.fillStyle(0x7dd3fc, 0.72);
       goggles.lineStyle(3.5, 0x0284c7, 1);
-      goggles.fillRoundedRect(-29, -9, 58, 21, 8);
-      goggles.strokeRoundedRect(-29, -9, 58, 21, 8);
-      goggles.lineStyle(3, 0x0f172a, 1);
-      goggles.lineBetween(-37, 1, -29, 1);
-      goggles.lineBetween(29, 1, 37, 1);
+      goggles.fillRoundedRect(-28, -9, 56, 20, 8);
+      goggles.strokeRoundedRect(-28, -9, 56, 20, 8);
       goggles.setVisible(state.gogglesOn);
 
       headGrp.add([head, leftEye, rightEye, mouth, goggles]);
 
-      // Raiseable hand (near face during reaction!)
       const hand = this.add.graphics();
       hand.fillStyle(0xfed7aa, 1);
       hand.lineStyle(2.5, 0x9a3412, 1);
-      hand.fillCircle(46, -54, 14);
-      hand.strokeCircle(46, -54, 14);
+      hand.fillCircle(44, -54, 13);
+      hand.strokeCircle(44, -54, 13);
       hand.setVisible(false);
 
       c.add([body, headGrp, hand]);
 
-      // Idle breathing
-      this.tweens.add({
-        targets: c,
-        y: this.studentY - 4,
-        scaleY: s * 1.02,
-        duration: 1850,
-        yoyo: true,
-        repeat: -1,
-        ease: "Sine.easeInOut"
-      });
-
-      // Idle blinking
-      this.time.addEvent({
-        delay: 3100,
-        loop: true,
-        callback: () => {
-          this.tweens.add({
-            targets: [leftEye, rightEye],
-            scaleY: 0.1,
-            duration: 90,
-            yoyo: true
-          });
-        }
-      });
+      this.tweens.add({ targets: c, y: this.studentY - 4, scaleY: s * 1.02, duration: 1850, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      this.time.addEvent({ delay: 3100, loop: true, callback: () => this.tweens.add({ targets: [leftEye, rightEye], scaleY: 0.1, duration: 90, yoyo: true }) });
 
       this.student = { container: c, headGrp, goggles, hand };
     }
 
-    // Layer 3: Solid Lab Tabletop Physics Collider (depth 20)
     buildTableCollider(W, H) {
       const tY = this.tableTopY;
       const g = this.add.graphics().setDepth(D_TABLE);
       g.fillStyle(0x475569, 1);
-      g.fillRect(0, tY - 8, W, 16);
+      g.fillRect(this.tableX, tY - 8, this.tableW, 14);
       g.fillStyle(0x334155, 1);
-      g.fillRect(0, tY + 8, W, 10);
+      g.fillRect(this.tableX, tY + 6, this.tableW, 10);
       g.fillGradientStyle(0x1e293b, 0x1e293b, 0x0f172a, 0x0f172a, 1);
-      g.fillRect(0, tY + 18, W, H - (tY + 18));
-      g.lineStyle(2, 0x334155, 0.85);
-      for (let x = W / 4; x < W; x += W / 4) g.lineBetween(x, tY + 26, x, H - 10);
+      g.fillRect(this.tableX, tY + 16, this.tableW, H - (tY + 16));
       g.lineStyle(2, 0x94a3b8, 0.7);
-      g.lineBetween(0, tY - 8, W, tY - 8);
+      g.lineBetween(this.tableX, tY - 8, this.tableX + this.tableW, tY - 8);
 
-      // Static Arcade Physics collider along tabletop
       this.tableStatic = this.physics.add.staticGroup();
-      const tableZone = this.add.zone(W / 2, tY + 42, W, 100);
-      this.physics.add.existing(tableZone, true);
-      this.tableStatic.add(tableZone);
+      const zone = this.add.zone(this.tableX + this.tableW / 2, tY + 42, this.tableW, 100);
+      this.physics.add.existing(zone, true);
+      this.tableStatic.add(zone);
     }
 
     buildMuteButton(W) {
-      const btn = this.add.text(W - 14, 14, muted ? "🔇" : "🔊", {
-        fontSize: "18px",
-        backgroundColor: "rgba(255,255,255,0.88)",
-        padding: { x: 7, y: 4 },
+      const btn = this.add.text(this.tableX + this.tableW - 8, 10, muted ? "🔇" : "🔊", {
+        fontSize: "17px",
+        backgroundColor: "rgba(255,255,255,0.9)",
+        padding: { x: 6, y: 3 },
         fontFamily: "system-ui, sans-serif"
       }).setOrigin(1, 0).setDepth(D_FX + 10).setInteractive({ useHandCursor: true });
-
       btn.on("pointerdown", () => {
         muted = !muted;
         btn.setText(muted ? "🔇" : "🔊");
       });
     }
 
-    // Student expressive animations
     studentHappyBounce() {
-      const c = this.student.container;
-      this.tweens.add({
-        targets: c,
-        y: this.studentY - 12,
-        duration: 160,
-        yoyo: true,
-        ease: "Quad.easeOut"
-      });
+      this.tweens.add({ targets: this.student.container, y: this.studentY - 12, duration: 160, yoyo: true, ease: "Quad.easeOut" });
     }
 
     studentHeadShake() {
       const h = this.student.headGrp;
-      this.tweens.add({
-        targets: h,
-        x: 9,
-        duration: 75,
-        yoyo: true,
-        repeat: 2,
-        onComplete: () => { h.x = 0; }
-      });
+      this.tweens.add({ targets: h, x: 9, duration: 75, yoyo: true, repeat: 2, onComplete: () => { h.x = 0; } });
     }
 
     studentReactionSequence() {
       const c = this.student.container;
       const hand = this.student.hand;
-      hand.setVisible(true);
-      hand.setPosition(46, -54);
-      // Raise hand near face & step back
-      this.tweens.add({
-        targets: hand,
-        y: -115,
-        x: 28,
-        duration: 240,
-        ease: "Back.easeOut"
-      });
+      hand.setVisible(true).setPosition(44, -54);
+      this.tweens.add({ targets: hand, y: -112, x: 26, duration: 240, ease: "Back.easeOut" });
       this.tweens.add({
         targets: c,
-        x: this.studentX - 24,
+        x: this.studentX - 20,
         y: this.studentY - 10,
         duration: 260,
-        ease: "Quad.easeOut",
         onComplete: () => {
-          // Then lean in to look!
           this.tweens.add({
             targets: c,
             x: this.studentX + 8,
             y: this.studentY + 4,
             duration: 380,
             delay: 420,
-            ease: "Sine.easeInOut",
             onComplete: () => {
               hand.setVisible(false);
-              this.tweens.add({ targets: c, x: this.studentX, y: this.studentY, duration: 300 });
+              this.tweens.add({ targets: c, x: this.studentX, y: this.studentY, duration: 260 });
             }
           });
         }
@@ -642,16 +715,14 @@
       if (state.gogglesOn) return;
       state.gogglesOn = true;
       const gItem = items["safety-goggles"];
-      const targetX = this.studentX;
-      const targetY = this.studentY - 142 * this.studentBaseScale;
       if (gItem) {
         gItem.body.setAllowGravity(false);
         this.tweens.add({
           targets: gItem,
-          x: targetX,
-          y: targetY,
-          scale: 0.72,
-          duration: 360,
+          x: this.studentX,
+          y: this.studentY - 140 * this.studentBaseScale,
+          scale: 0.7,
+          duration: 340,
           ease: "Back.easeIn",
           onComplete: () => {
             gItem.destroy();
@@ -659,71 +730,45 @@
             this.student.goggles.setVisible(true);
             this.studentHappyBounce();
             playTone("chime");
-            vibrate(20);
-            showToast("Shabaash! Student ne safety goggles pehen liye — ab aankhein safe hain.");
-            updateStepUI();
+            showToast("Goggles pehen liye! Ab aankhein safe hain.");
           }
         });
-      } else {
-        this.student.goggles.setVisible(true);
-        this.studentHappyBounce();
-        updateStepUI();
       }
     }
 
     drawItemGraphic(id) {
       const g = this.add.graphics();
       if (id === "burner") {
-        // Real Bunsen burner matching reference photo
-        // Hexagonal tripod base
         g.fillStyle(0x64748b, 1);
         g.lineStyle(2, 0x1e293b, 1);
         g.fillRoundedRect(-26, 20, 52, 9, 4);
         g.strokeRoundedRect(-26, 20, 52, 9, 4);
-        g.fillStyle(0x334155, 1);
-        g.fillEllipse(0, 23, 28, 6);
-        // Tripod support legs
         g.lineStyle(4, 0x94a3b8, 1);
         g.lineBetween(-16, 21, -7, 10);
         g.lineBetween(16, 21, 7, 10);
-        // Side gas inlet nozzle
         g.fillStyle(0x94a3b8, 1);
         g.lineStyle(1.5, 0x334155, 1);
-        g.fillRect(6, 10, 22, 6);
-        g.strokeRect(6, 10, 22, 6);
-        // Air collar ring
-        g.fillStyle(0x64748b, 1);
-        g.fillRect(-8, 2, 16, 10);
-        g.fillStyle(0x1e293b, 1);
-        g.fillRect(-5, 5, 10, 4);
-        // Vertical steel barrel
+        g.fillRect(6, 10, 20, 6);
         g.fillStyle(0xcbd5e1, 1);
-        g.lineStyle(1.5, 0x475569, 1);
-        g.fillRect(-6, -24, 12, 26);
-        g.strokeRect(-6, -24, 12, 26);
-        // Heat-tinted copper/bronze nozzle tip
+        g.fillRect(-6, -24, 12, 34);
+        g.strokeRect(-6, -24, 12, 34);
         g.fillStyle(0x92400e, 1);
         g.fillRect(-7, -34, 14, 11);
         g.strokeRect(-7, -34, 14, 11);
-        // Physical ON/OFF toggle switch pill on base
         g.fillStyle(state.burnerOn ? 0x16a34a : 0x64748b, 1);
         g.fillRoundedRect(-12, 21, 24, 7, 3.5);
         g.fillStyle(0xffffff, 1);
         g.fillCircle(state.burnerOn ? 6 : -6, 24.5, 2.8);
-        // Realistic blue-base, tall white-yellow flame when ON
         if (state.burnerOn) {
-          // Outer soft blue cone
           g.fillStyle(0x3b82f6, 0.85);
           g.fillEllipse(0, -39, 14, 12);
-          // Tall luminous flame
           g.fillStyle(state.burned ? 0xffffff : 0xfef3c7, 0.96);
           g.fillTriangle(-6, -38, 6, -38, -2, state.burned ? -72 : -66);
           g.fillStyle(state.burned ? 0xffffff : 0xfde047, 0.7);
           g.fillEllipse(0, -49, 8, 22);
         }
       } else if (id === "magnesium-ribbon") {
-        const col = state.cleaned ? 0xf8fafc : 0x64748b;
-        g.lineStyle(9, col, 1);
+        g.lineStyle(9, state.cleaned ? 0xf8fafc : 0x64748b, 1);
         g.beginPath();
         g.moveTo(-24, 10);
         g.lineTo(-6, -10);
@@ -733,66 +778,59 @@
       } else if (id === "sandpaper") {
         g.fillStyle(0xd97706, 1);
         g.lineStyle(3, 0x92400e, 1);
-        g.fillRoundedRect(-26, -20, 52, 40, 6);
-        g.strokeRoundedRect(-26, -20, 52, 40, 6);
-        g.fillStyle(0xfef3c7, 0.9);
-        for (let i = -14; i <= 14; i += 14) {
-          g.fillCircle(i, -6, 2);
-          g.fillCircle(i + 5, 8, 2);
-        }
+        g.fillRoundedRect(-24, -18, 48, 36, 6);
+        g.strokeRoundedRect(-24, -18, 48, 36, 6);
       } else if (id === "tongs") {
         g.lineStyle(5, 0x334155, 1);
-        g.lineBetween(-22, 22, 18, -18);
-        g.lineBetween(-12, 26, 24, -12);
+        g.lineBetween(-22, 22, 16, -16);
+        g.lineBetween(-12, 26, 22, -10);
         g.fillStyle(0x0f172a, 1);
-        g.fillCircle(-22, 22, 5);
-        g.fillCircle(-12, 26, 5);
+        g.fillCircle(-22, 22, 4.5);
+        g.fillCircle(-12, 26, 4.5);
         if (state.holdingRibbon) {
-          const rLen = state.burned ? 10 : 34;
-          g.lineStyle(state.burned ? 4 : 7, 0xf1f5f9, 1);
-          g.lineBetween(14, -16, 14 + rLen, -24);
+          const rLen = state.burned ? 12 : 34;
+          g.lineStyle(state.burned ? 4 : 7, 0xf8fafc, 1);
+          g.lineBetween(14, -14, 14 + rLen, -24);
         }
       } else if (id === "watch-glass") {
         g.fillStyle(0xbae6fd, 0.58);
         g.lineStyle(3, 0x475569, 1);
-        g.fillEllipse(0, 12, 66, 22);
-        g.strokeEllipse(0, 12, 66, 22);
+        g.fillEllipse(0, 12, 62, 20);
+        g.strokeEllipse(0, 12, 62, 20);
         if (state.burned) {
           g.fillStyle(0xf8fafc, 1);
-          g.fillEllipse(0, 10, 38, 12);
+          g.fillEllipse(0, 10, 36, 11);
         }
       } else if (id === "safety-goggles") {
         g.fillStyle(0x7dd3fc, 0.85);
         g.lineStyle(3, 0x0284c7, 1);
-        g.fillRoundedRect(-28, -12, 56, 24, 9);
-        g.strokeRoundedRect(-28, -12, 56, 24, 9);
-        g.lineStyle(3, 0x0f172a, 1);
-        g.lineBetween(-34, 0, -28, 0);
-        g.lineBetween(28, 0, 34, 0);
+        g.fillRoundedRect(-24, -10, 48, 20, 8);
+        g.strokeRoundedRect(-24, -10, 48, 20, 8);
+      } else if (id === "safety-gloves") {
+        g.fillStyle(0xbfdbfe, 1);
+        g.lineStyle(2.5, 0x1d4ed8, 1);
+        g.fillRoundedRect(-14, -14, 28, 30, 8);
+        g.strokeRoundedRect(-14, -14, 28, 30, 8);
       } else if (id === "test-tube") {
         g.fillStyle(0xffffff, 0.9);
         g.lineStyle(3, 0x334155, 1);
-        g.fillRoundedRect(-17, -36, 34, 68, 14);
-        g.strokeRoundedRect(-17, -36, 34, 68, 14);
+        g.fillRoundedRect(-16, -34, 32, 66, 14);
+        g.strokeRoundedRect(-16, -34, 32, 66, 14);
         if (state.hasKI) {
           g.fillStyle(0xfef08a, 1);
-          g.fillRoundedRect(-14, -6, 28, 36, 10);
+          g.fillRoundedRect(-13, -6, 26, 36, 10);
           g.fillStyle(0xeab308, 1);
-          g.fillRoundedRect(-14, 18, 28, 12, 8);
+          g.fillRoundedRect(-13, 18, 26, 12, 8);
         } else if (state.hasLead) {
           g.fillStyle(0xbae6fd, 0.92);
-          g.fillRoundedRect(-14, 2, 28, 28, 10);
+          g.fillRoundedRect(-13, 2, 26, 28, 10);
         }
       } else if (id === "conical-flask") {
         g.fillStyle(0xffffff, 0.92);
         g.lineStyle(3, 0x334155, 1);
         g.beginPath();
-        g.moveTo(-10, -34);
-        g.lineTo(10, -34);
-        g.lineTo(10, -14);
-        g.lineTo(30, 28);
-        g.lineTo(-30, 28);
-        g.lineTo(-10, -14);
+        g.moveTo(-10, -34); g.lineTo(10, -34); g.lineTo(10, -14);
+        g.lineTo(30, 28); g.lineTo(-30, 28); g.lineTo(-10, -14);
         g.closePath();
         g.fillPath();
         g.strokePath();
@@ -802,9 +840,7 @@
         }
         if (state.hasZinc) {
           g.fillStyle(0x475569, 1);
-          g.fillCircle(-10, 21, 4.5);
-          g.fillCircle(0, 22, 5);
-          g.fillCircle(10, 20, 4.5);
+          g.fillCircle(-10, 21, 4.5); g.fillCircle(0, 22, 5); g.fillCircle(10, 20, 4.5);
         }
         if (state.touchedWarm) {
           g.lineStyle(4, 0xef4444, 0.85);
@@ -815,15 +851,13 @@
         const fill = id === "dilute-acid" ? 0xfef3c7 : 0xe0f2fe;
         g.fillStyle(fill, 1);
         g.lineStyle(2.5, id === "dilute-acid" ? 0xb45309 : 0x0284c7, 1);
-        g.fillRoundedRect(-20, -16, 40, 46, 8);
-        g.strokeRoundedRect(-20, -16, 40, 46, 8);
+        g.fillRoundedRect(-18, -14, 36, 42, 7);
+        g.strokeRoundedRect(-18, -14, 36, 42, 7);
         g.fillStyle(cap, 1);
-        g.fillRoundedRect(-12, -26, 24, 12, 3);
+        g.fillRoundedRect(-11, -24, 22, 10, 3);
       } else if (id === "zinc-granules") {
         g.fillStyle(0x64748b, 1);
-        g.fillCircle(-10, 8, 9);
-        g.fillCircle(10, 10, 10);
-        g.fillCircle(0, -8, 8);
+        g.fillCircle(-10, 8, 9); g.fillCircle(10, 10, 10); g.fillCircle(0, -8, 8);
       }
       return g;
     }
@@ -837,41 +871,28 @@
       c.artObj = art;
     }
 
-    spawnItem(id, silent = false, isFixed = false) {
+    spawnItem(id, silent = false, isFixed = false, customX = null) {
       if (items[id]) {
-        if (!silent) showToast(`${objectsDB[id].label} pehle se lab table par hai!`);
+        if (!silent) showToast(`${objectsDB[id].label} pehle se table par hai!`);
         return;
       }
       const obj = objectsDB[id];
-      const W = this.scale.width;
+      const minX = this.tableX + 36;
+      const maxX = this.tableX + this.tableW - 36;
+      const x = customX !== null ? Phaser.Math.Clamp(customX, minX, maxX) : Phaser.Math.Between(minX + 10, maxX - 10);
+      const startY = isFixed ? this.tableTopY - 40 : this.tableTopY - 140;
 
-      let x;
-      if (isFixed) {
-        x = activityId === "activity-1-1" ? Math.round(W * 0.72) : Math.round(W * 0.62);
-      } else if (id === "watch-glass") {
-        x = Math.round(W * 0.72) + 88;
-        if (x > W - 52) x = Math.round(W * 0.56);
-      } else if (id === "safety-goggles") {
-        x = Math.max(64, Math.round(W * 0.16));
-      } else {
-        const trayIdx = Object.keys(items).filter((k) => !["burner", "test-tube", "conical-flask", "watch-glass", "safety-goggles"].includes(k)).length;
-        x = Math.min(W - 64, Math.max(70, Math.round(W * 0.16) + trayIdx * 82));
-      }
-
-      const startY = isFixed ? this.tableTopY - 40 : this.tableTopY - 125;
       const c = this.add.container(x, startY).setDepth(D_OBJ);
       const art = this.drawItemGraphic(id);
       const label = this.add.text(0, 38, obj.label, {
-        fontSize: "10.5px",
+        fontSize: "9.5px",
         fontStyle: "bold",
         color: "#0f172a",
         backgroundColor: "rgba(255,255,255,0.92)",
-        padding: { x: 5, y: 2 },
+        padding: { x: 4, y: 1.5 },
         fontFamily: "system-ui, sans-serif"
       }).setOrigin(0.5);
-
-      // Soft table shadow ellipse (visible while dragging!)
-      const shadow = this.add.ellipse(x, this.tableTopY - 4, 52, 12, 0x0f172a, 0.22).setDepth(D_SHADOW).setVisible(false);
+      const shadow = this.add.ellipse(x, this.tableTopY - 4, 48, 10, 0x0f172a, 0.22).setDepth(D_SHADOW).setVisible(false);
 
       c.add([art, label]);
       c.artObj = art;
@@ -879,12 +900,11 @@
       c.shadowObj = shadow;
       c.itemId = id;
       c.isFixed = isFixed;
-      c.setSize(68, 66);
+      c.setSize(62, 62);
 
-      // Arcade Physics body
       this.physics.world.enable(c);
-      c.body.setSize(60, 62);
-      c.body.setOffset(-30, -31);
+      c.body.setSize(56, 58);
+      c.body.setOffset(-28, -29);
       c.body.setCollideWorldBounds(true);
       c.body.setBounce(isFixed ? 0 : 0.24);
       if (isFixed) {
@@ -907,6 +927,7 @@
       let startDragX = x;
       let startDragY = startY;
       let wasDragged = false;
+
       c.on("dragstart", () => {
         c.setDepth(D_OBJ + 15);
         c.body.setAllowGravity(false);
@@ -923,7 +944,7 @@
         const dx = dragX - prevDragX;
         prevDragX = dragX;
         if (Math.hypot(dragX - startDragX, dragY - startDragY) > 8) wasDragged = true;
-        c.x = Phaser.Math.Clamp(dragX, 34, this.scale.width - 34);
+        c.x = Phaser.Math.Clamp(dragX, this.tableX + 26, this.tableX + this.tableW - 26);
         c.y = Phaser.Math.Clamp(dragY, 34, this.tableTopY - 34);
         c.angle = Phaser.Math.Clamp(dx * 1.4, -14, 14);
         c.shadowObj.setPosition(c.x, this.tableTopY - 4);
@@ -942,13 +963,19 @@
         if (wasDragged) { wasDragged = false; return; }
         if (id === "safety-goggles") {
           this.putOnGoggles();
+        } else if (id === "safety-gloves") {
+          state.glovesOn = true;
+          c.destroy();
+          delete items["safety-gloves"];
+          this.studentHappyBounce();
+          playTone("pop");
+          showToast("Gloves pehen liye! Haath chemicals se safe hain.");
         } else if (id === "burner") {
           state.burnerOn = !state.burnerOn;
           this.refreshItem("burner");
           c.labelObj.setText(state.burnerOn ? "Burner: ON" : "Burner: OFF");
           playTone("pop");
-          vibrate(12);
-          showToast(state.burnerOn ? "Burner ON ho gaya! Flame jal rahi hai." : "Burner OFF ho gaya.");
+          showToast(state.burnerOn ? "Burner ON ho gaya!" : "Burner OFF ho gaya.");
           updateStepUI();
         } else if (activityId === "activity-1-3" && id === "conical-flask" && state.hasAcid && !state.touchedWarm) {
           state.touchedWarm = true;
@@ -957,9 +984,7 @@
           this.burstParticles(c.x, c.y - 10, 0xf87171, 24, -95, 50, 800, 0.95);
           if (this.tempText) {
             this.tweens.addCounter({
-              from: 25,
-              to: 42,
-              duration: 900,
+              from: 25, to: 42, duration: 900,
               onUpdate: (tw) => {
                 this.tempText.setText(`Temp: ${Math.round(tw.getValue())}°C ↑`);
                 this.tempText.setStyle({ color: "#b91c1c", backgroundColor: "#fee2e2" });
@@ -968,7 +993,6 @@
           }
           this.studentReactionSequence();
           playTone("chime");
-          vibrate(35);
           showToast("Flask garam hai! Exothermic reaction — temperature badh gaya.");
           updateStepUI(true);
         }
@@ -980,13 +1004,10 @@
 
     checkCombine(src) {
       const sid = src.itemId;
-      if (sid === "safety-goggles") {
-        if (Phaser.Math.Distance.Between(src.x, src.y, this.studentX, this.studentY - 120) < 120) {
-          this.putOnGoggles();
-          return;
-        }
+      if (sid === "safety-goggles" && Phaser.Math.Distance.Between(src.x, src.y, this.studentX, this.studentY - 120) < 120) {
+        this.putOnGoggles();
+        return;
       }
-
       for (const tid of Object.keys(items)) {
         if (tid === sid) continue;
         const tgt = items[tid];
@@ -999,14 +1020,10 @@
     }
 
     handleInteraction(a, b) {
-      // Safety gate: chemicals & flame require goggles!
-      if (!state.gogglesOn && (CHEMICALS.includes(a) || CHEMICALS.includes(b) || a === "burner" || b === "burner")) {
-        this.studentHeadShake();
-        showToast("Pehle Safety Goggles student ko pehnao — bina chashme ke chemical/flame aankhon ko nuksaan pahuncha sakta hai!");
-        return;
-      }
+      // Consequence, NOT a locked door!
+      const risky = CHEMICALS.includes(a) || CHEMICALS.includes(b) || a === "burner" || b === "burner";
+      const missingSafety = !state.gogglesOn || !state.glovesOn;
 
-      // Activity 1.1
       if (activityId === "activity-1-1") {
         if ((a === "sandpaper" && b === "magnesium-ribbon") || (a === "magnesium-ribbon" && b === "sandpaper")) {
           if (!state.cleaned) {
@@ -1015,7 +1032,6 @@
             this.burstParticles(items["magnesium-ribbon"].x, items["magnesium-ribbon"].y, 0xfef08a, 16, -45, 48, 460, 0.72);
             this.studentHappyBounce();
             playTone("pop");
-            vibrate(15);
             showToast("Ribbon saaf aur shiny ho gaya! Ab Pair of Tongs se pakdo.");
             updateStepUI();
           }
@@ -1035,8 +1051,7 @@
             items["magnesium-ribbon"].body.enable = false;
             this.studentHappyBounce();
             playTone("pop");
-            vibrate(18);
-            showToast("Shabaash! Tongs se ribbon pakad liya — ab burner flame par le jaao!");
+            showToast("Tongs se ribbon pakad liya! Ab Burner ON karke flame par le jaao.");
             updateStepUI();
           }
           return;
@@ -1047,12 +1062,12 @@
         if (burnerPair) {
           if (!state.cleaned) {
             this.studentHeadShake();
-            showToast("Pehle sandpaper se ribbon saaf karo — ganda ribbon jalega nahi, upar oxide ki parat hai.");
+            showToast("Pehle sandpaper se ribbon saaf karo — upar oxide ki parat hai.");
             return;
           }
           if (!state.holdingRibbon) {
             this.studentHeadShake();
-            showToast("Pehle Tongs (chimta) se ribbon pakdo — magnesium bahut tej garam hota hai, haath jal sakta hai!");
+            showToast("Pehle Tongs (chimta) se ribbon pakdo — haath jal sakta hai!");
             return;
           }
           if (!state.burnerOn) {
@@ -1066,23 +1081,25 @@
             this.refreshItem("tongs");
             const br = items["burner"];
             this.cameras.main.shake(320, 0.01);
-            this.burstParticles(br.x, br.y - 34, 0xffffff, 38, -110, 120, 780, 1.3);
-            this.burstParticles(br.x, br.y - 24, 0xfef08a, 24, -85, 95, 680, 1.0);
+            this.burstParticles(br.x, br.y - 44, 0xffffff, 38, -110, 110, 780, 1.3);
+            this.burstParticles(br.x, br.y - 34, 0xfef08a, 24, -85, 90, 680, 1.0);
             if (items["watch-glass"]) {
               this.refreshItem("watch-glass");
               const wg = items["watch-glass"];
-              this.burstParticles(wg.x, wg.y - 26, 0xf1f5f9, 20, 62, 34, 850, 0.85);
+              this.burstParticles(wg.x, wg.y - 26, 0xf1f5f9, 20, 62, 30, 850, 0.85);
             }
             this.studentReactionSequence();
             playTone("crackle");
-            vibrate(35);
-            showToast("Dazzling white flame! Watch-glass me safed MgO ash jama hua.");
+            showToast(
+              missingSafety
+                ? "Dazzling white flame! ⚠️ Bina goggles/gloves ke aankhein/haath ko nuksaan ho sakta hai!"
+                : "Dazzling white flame! Watch-glass me safed MgO ash jama hua."
+            );
             updateStepUI(true);
           }
         }
       }
 
-      // Activity 1.2
       if (activityId === "activity-1-2") {
         if ((a === "lead-nitrate" && b === "test-tube") || (a === "test-tube" && b === "lead-nitrate")) {
           state.hasLead = true;
@@ -1091,8 +1108,7 @@
           this.burstParticles(tt.x, tt.y - 14, 0xbae6fd, 14, -40, 22, 520, 0.72);
           this.studentHappyBounce();
           playTone("pour");
-          vibrate(15);
-          showToast("Lead Nitrate test tube me bhar gaya!");
+          showToast(risky && missingSafety ? "Lead Nitrate bhar gaya! (Note: asli lab me goggles/gloves pehnein)" : "Lead Nitrate test tube me bhar gaya!");
           updateStepUI();
           return;
         }
@@ -1111,21 +1127,18 @@
             this.burstParticles(tt.x, tt.y, 0xeab308, 22, 56, 22, 1050, 0.78);
             this.studentReactionSequence();
             playTone("chime");
-            vibrate(30);
             showToast("Rang badal gaya! Peela precipitate (Lead Iodide) neeche baith raha hai.");
             updateStepUI(true);
           }
         }
       }
 
-      // Activity 1.3
       if (activityId === "activity-1-3") {
         if ((a === "zinc-granules" && b === "conical-flask") || (a === "conical-flask" && b === "zinc-granules")) {
           state.hasZinc = true;
           this.refreshItem("conical-flask");
           this.studentHappyBounce();
           playTone("pop");
-          vibrate(15);
           showToast("Zinc granules flask me daal diye!");
           updateStepUI();
           return;
@@ -1133,7 +1146,7 @@
         if ((a === "dilute-acid" && b === "conical-flask") || (a === "conical-flask" && b === "dilute-acid")) {
           if (!state.hasZinc) {
             this.studentHeadShake();
-            showToast("Pehle Zinc Granules flask me daalo — acid akela bubbles nahi banata, zinc se H₂ gas nikalti hai.");
+            showToast("Pehle Zinc Granules flask me daalo — acid akela bubbles nahi banata.");
             return;
           }
           if (!state.hasAcid) {
@@ -1143,8 +1156,11 @@
             this.burstParticles(fl.x, fl.y, 0xe0f2fe, 24, -95, 38, 780, 0.85);
             this.studentReactionSequence();
             playTone("fizz");
-            vibrate(25);
-            showToast("H₂ gas ke bubbles uth rahe hain! Ab flask tap karke garmi feel karo.");
+            showToast(
+              missingSafety
+                ? "H₂ bubbles uth rahe hain! ⚠️ Acid ke saath goggles/gloves zaroor pehnein!"
+                : "H₂ gas ke bubbles uth rahe hain! Ab flask tap karke garmi feel karo."
+            );
             updateStepUI();
           }
         }
