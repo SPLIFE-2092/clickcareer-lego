@@ -1,0 +1,377 @@
+(function () {
+  const activityId = document.body.dataset.activityId;
+  const activity = window.CC_ACTIVITIES[activityId];
+  const objectsDB = window.CC_OBJECTS;
+
+  if (!activity) return;
+
+  const board = document.getElementById("board");
+  const boardEmpty = document.getElementById("boardEmpty");
+  const stepPill = document.getElementById("stepPill");
+  const searchInput = document.getElementById("searchInput");
+  const searchResults = document.getElementById("searchResults");
+  const toast = document.getElementById("toast");
+  const hintBtn = document.getElementById("hintBtn");
+  const hintBox = document.getElementById("hintBox");
+  const resetBtn = document.getElementById("resetBtn");
+  const resultCard = document.getElementById("resultCard");
+  const resultObs = document.getElementById("resultObs");
+  const resultSafety = document.getElementById("resultSafety");
+  const promptEl = document.getElementById("promptText");
+
+  promptEl.innerHTML = `<strong>${activity.title}:</strong> ${activity.prompt}`;
+  hintBox.textContent = activity.hint;
+  resultObs.textContent = activity.observation;
+  resultSafety.textContent = activity.safety;
+
+  let items = {}; // id -> { id, el, x, y }
+  let selectedId = null;
+  let toastTimer = null;
+
+  let state = {
+    cleaned: false,
+    burned: false,
+    hasLead: false,
+    hasKI: false,
+    hasZinc: false,
+    hasAcid: false,
+    touchedWarm: false,
+    done: false
+  };
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+  }
+
+  function vibrate(ms) {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  }
+
+  function updateStepUI() {
+    if (state.done) {
+      stepPill.textContent = "Complete! Neeche Observation & Safety padho.";
+      stepPill.classList.add("done");
+      resultCard.classList.add("show");
+      return;
+    }
+    stepPill.classList.remove("done");
+    resultCard.classList.remove("show");
+
+    const hasAll = activity.required.every((r) => Boolean(items[r]));
+    if (!hasAll) {
+      const missing = activity.required.filter((r) => !items[r]).length;
+      stepPill.textContent = `Search karke ${missing} aur cheez board par laao`;
+      return;
+    }
+
+    if (activityId === "activity-1-1") {
+      if (!state.cleaned) stepPill.textContent = "Sandpaper ko Magnesium Ribbon par drag ya tap karo";
+      else if (!state.burned) stepPill.textContent = "Ab saaf Ribbon ko Burner par le jaao!";
+    } else if (activityId === "activity-1-2") {
+      if (!state.hasLead) stepPill.textContent = "Lead Nitrate ko Test Tube par drag/tap karo";
+      else if (!state.hasKI) stepPill.textContent = "Ab Potassium Iodide ko Test Tube me daalo!";
+    } else if (activityId === "activity-1-3") {
+      if (!state.hasZinc) stepPill.textContent = "Zinc Granules ko Conical Flask me daalo";
+      else if (!state.hasAcid) stepPill.textContent = "Ab Dilute Acid ko Conical Flask me daalo!";
+      else if (!state.touchedWarm) stepPill.textContent = "Ab Conical Flask par tap karke temperature feel karo!";
+    }
+  }
+
+  function renderSearch(query) {
+    const q = query.trim().toLowerCase();
+    const list = Object.values(objectsDB).filter((obj) => {
+      if (!q) return true;
+      return (
+        obj.label.toLowerCase().includes(q) ||
+        obj.keywords.some((k) => k.toLowerCase().includes(q))
+      );
+    });
+
+    if (list.length === 0) {
+      searchResults.innerHTML = `<div style="padding:10px;font-size:12px;color:#64748b;">Kuch nahi mila. Try: ribbon, tongs, flask, acid</div>`;
+    } else {
+      searchResults.innerHTML = list
+        .map(
+          (obj) => `
+          <button type="button" class="search-item" data-id="${obj.id}">
+            ${obj.svg}
+            <span>${obj.label}</span>
+          </button>`
+        )
+        .join("");
+    }
+    searchResults.classList.add("open");
+  }
+
+  searchInput.addEventListener("focus", () => renderSearch(searchInput.value));
+  searchInput.addEventListener("input", () => renderSearch(searchInput.value));
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".search-wrap")) {
+      searchResults.classList.remove("open");
+    }
+  });
+
+  searchResults.addEventListener("click", (e) => {
+    const btn = e.target.closest(".search-item");
+    if (!btn) return;
+    const id = btn.dataset.id;
+    spawnObject(id);
+    searchInput.value = "";
+    searchResults.classList.remove("open");
+    searchInput.blur();
+  });
+
+  function spawnObject(id) {
+    if (items[id]) {
+      showToast(`${objectsDB[id].label} pehle se board par hai!`);
+      return;
+    }
+    const obj = objectsDB[id];
+    const rect = board.getBoundingClientRect();
+    const count = Object.keys(items).length;
+    const cols = rect.width > 500 ? 4 : 3;
+    const col = count % cols;
+    const row = Math.floor(count / cols);
+    const padX = Math.max(16, (rect.width - cols * 110) / 2);
+    const x = Math.min(rect.width - 104, Math.max(10, padX + col * 110));
+    const y = Math.min(rect.height - 120, Math.max(46, 56 + row * 118));
+
+    const el = document.createElement("div");
+    el.className = "obj";
+    el.dataset.id = id;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    el.innerHTML = `
+      <div class="obj-art">${obj.svg}</div>
+      <div class="obj-label">${obj.label}</div>
+      <div class="obj-state"></div>
+    `;
+
+    board.appendChild(el);
+    items[id] = { id, el, x, y };
+    boardEmpty.style.display = "none";
+
+    if (id === "safety-goggles") {
+      showToast("Badhiya! Asli lab me goggles zaroor pehnein.");
+    } else {
+      showToast(`${obj.label} board par aa gaya`);
+    }
+
+    attachPointerHandlers(el, id);
+    updateStepUI();
+  }
+
+  function handleInteraction(srcId, targetId) {
+    if (activityId === "activity-1-1") {
+      if ((srcId === "sandpaper" && targetId === "magnesium-ribbon") || (srcId === "magnesium-ribbon" && targetId === "sandpaper")) {
+        if (!state.cleaned) {
+          state.cleaned = true;
+          const art = items["magnesium-ribbon"].el.querySelector(".obj-art");
+          art.innerHTML = objectsDB["magnesium-ribbon"].svgClean;
+          items["magnesium-ribbon"].el.querySelector(".obj-state").textContent = "Clean & Shiny";
+          vibrate(15);
+          showToast("Ribbon saaf aur shiny ho gaya!");
+        }
+        updateStepUI();
+        return true;
+      }
+      if ((srcId === "magnesium-ribbon" && targetId === "burner") || (srcId === "burner" && targetId === "magnesium-ribbon")) {
+        if (!state.cleaned) {
+          showToast("Pehle sandpaper se ribbon ko saaf karo!");
+          return true;
+        }
+        if (!items["tongs"]) {
+          showToast("Pehle Tongs (chimta) search karke board par laao — haath jal sakta hai!");
+          return true;
+        }
+        if (!state.burned) {
+          state.burned = true;
+          state.done = true;
+          const burnArt = items["burner"].el.querySelector(".obj-art");
+          burnArt.classList.add("burning");
+          items["magnesium-ribbon"].el.querySelector(".obj-state").textContent = "Burnt!";
+          if (items["watch-glass"]) {
+            items["watch-glass"].el.querySelector(".obj-art").innerHTML = objectsDB["watch-glass"].svgWithAsh;
+            items["watch-glass"].el.querySelector(".obj-state").textContent = "MgO Ash";
+          }
+          vibrate(30);
+          showToast("Dazzling white flame! Safed MgO ash jama hua.");
+        }
+        updateStepUI();
+        return true;
+      }
+    }
+
+    if (activityId === "activity-1-2") {
+      if (srcId === "lead-nitrate" && targetId === "test-tube") {
+        state.hasLead = true;
+        items["test-tube"].el.querySelector(".obj-art").innerHTML = objectsDB["test-tube"].svgLead;
+        items["test-tube"].el.querySelector(".obj-state").textContent = "Pb(NO₃)₂";
+        vibrate(15);
+        showToast("Lead Nitrate test tube me daal diya!");
+        updateStepUI();
+        return true;
+      }
+      if (srcId === "potassium-iodide" && targetId === "test-tube") {
+        if (!state.hasLead) {
+          showToast("Pehle Lead Nitrate ko test tube me daalo!");
+          return true;
+        }
+        state.hasKI = true;
+        state.done = true;
+        items["test-tube"].el.querySelector(".obj-art").innerHTML = objectsDB["test-tube"].svgYellow;
+        items["test-tube"].el.querySelector(".obj-state").textContent = "Yellow PbI₂!";
+        vibrate(30);
+        showToast("Chamakdaar peela precipitate ban gaya!");
+        updateStepUI();
+        return true;
+      }
+    }
+
+    if (activityId === "activity-1-3") {
+      if (srcId === "zinc-granules" && targetId === "conical-flask") {
+        state.hasZinc = true;
+        items["conical-flask"].el.querySelector(".obj-art").innerHTML = objectsDB["conical-flask"].svgZinc;
+        items["conical-flask"].el.querySelector(".obj-state").textContent = "Zinc added";
+        vibrate(15);
+        showToast("Zinc granules flask me daal diye!");
+        updateStepUI();
+        return true;
+      }
+      if (srcId === "dilute-acid" && targetId === "conical-flask") {
+        if (!state.hasZinc) {
+          showToast("Pehle Zinc Granules ko flask me daalo!");
+          return true;
+        }
+        state.hasAcid = true;
+        items["conical-flask"].el.querySelector(".obj-art").innerHTML = objectsDB["conical-flask"].svgBubbles;
+        items["conical-flask"].el.querySelector(".obj-state").textContent = "H₂ Bubbles ↑";
+        vibrate(25);
+        showToast("H₂ gas ke bubbles nikal rahe hain! Ab flask tap karo.");
+        updateStepUI();
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function clearSelection() {
+    if (selectedId && items[selectedId]) {
+      items[selectedId].el.classList.remove("selected");
+    }
+    selectedId = null;
+  }
+
+  function attachPointerHandlers(el, id) {
+    let startX = 0, startY = 0, origX = 0, origY = 0, moved = false, active = false;
+
+    el.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      active = true;
+      moved = false;
+      el.setPointerCapture(e.pointerId);
+      startX = e.clientX;
+      startY = e.clientY;
+      origX = items[id].x;
+      origY = items[id].y;
+      el.classList.add("dragging");
+    });
+
+    el.addEventListener("pointermove", (e) => {
+      if (!active) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      const rect = board.getBoundingClientRect();
+      const nx = Math.min(rect.width - el.offsetWidth, Math.max(0, origX + dx));
+      const ny = Math.min(rect.height - el.offsetHeight, Math.max(0, origY + dy));
+      items[id].x = nx;
+      items[id].y = ny;
+      el.style.left = `${nx}px`;
+      el.style.top = `${ny}px`;
+    });
+
+    el.addEventListener("pointerup", (e) => {
+      if (!active) return;
+      active = false;
+      el.classList.remove("dragging");
+
+      if (!moved) {
+        // Special tap on warm flask in Activity 1.3
+        if (activityId === "activity-1-3" && id === "conical-flask" && state.hasAcid && !state.touchedWarm) {
+          state.touchedWarm = true;
+          state.done = true;
+          const art = el.querySelector(".obj-art");
+          art.classList.add("warm");
+          const badge = document.createElement("div");
+          badge.className = "temp-badge";
+          badge.textContent = "WARM ↑";
+          art.appendChild(badge);
+          vibrate(35);
+          showToast("Flask garam hai! Exothermic reaction.");
+          clearSelection();
+          updateStepUI();
+          return;
+        }
+
+        // Tap-to-select -> Tap-to-combine fallback
+        if (selectedId && selectedId !== id) {
+          handleInteraction(selectedId, id);
+          clearSelection();
+        } else if (selectedId === id) {
+          clearSelection();
+        } else {
+          clearSelection();
+          selectedId = id;
+          el.classList.add("selected");
+        }
+        return;
+      }
+
+      // Drag-and-drop overlap check
+      const a = el.getBoundingClientRect();
+      for (const otherId of Object.keys(items)) {
+        if (otherId === id) continue;
+        const b = items[otherId].el.getBoundingClientRect();
+        const overlap = !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+        if (overlap) {
+          handleInteraction(id, otherId);
+          break;
+        }
+      }
+      clearSelection();
+    });
+  }
+
+  hintBtn.addEventListener("click", () => {
+    hintBox.classList.toggle("show");
+  });
+
+  resetBtn.addEventListener("click", () => {
+    Object.values(items).forEach((item) => item.el.remove());
+    items = {};
+    selectedId = null;
+    state = {
+      cleaned: false,
+      burned: false,
+      hasLead: false,
+      hasKI: false,
+      hasZinc: false,
+      hasAcid: false,
+      touchedWarm: false,
+      done: false
+    };
+    boardEmpty.style.display = "grid";
+    hintBox.classList.remove("show");
+    resultCard.classList.remove("show");
+    updateStepUI();
+    showToast("Board reset ho gaya!");
+  });
+
+  updateStepUI();
+})();
