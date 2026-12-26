@@ -382,33 +382,68 @@
         g.fillRect(bx + 3, shelfY - 22, 16, 10);
       }
 
-      // Right Periodic Table poster
-      const pW = Math.min(180, Math.round(W * 0.26));
-      const pH = Math.round(pW * 0.62);
-      const pX = W - pW - 18;
-      const pY = Math.round(H * 0.14);
+      // Right REAL Periodic Table poster (18-column standard layout)
+      const pW = Math.min(252, Math.round(W * 0.34));
+      const pH = Math.round(pW * 0.56);
+      const pX = W - pW - 14;
+      const pY = Math.round(H * 0.11);
       g.fillStyle(0xffffff, 1);
-      g.lineStyle(3, 0x334155, 1);
+      g.lineStyle(2.5, 0x334155, 1);
       g.fillRoundedRect(pX, pY, pW, pH, 6);
       g.strokeRoundedRect(pX, pY, pW, pH, 6);
 
-      this.add.text(pX + pW / 2, pY + 11, "PERIODIC TABLE", {
-        fontSize: Math.max(8, Math.round(pW * 0.065)) + "px",
+      this.add.text(pX + pW / 2, pY + 9, "PERIODIC TABLE OF ELEMENTS", {
+        fontSize: Math.max(7, Math.round(pW * 0.036)) + "px",
         fontStyle: "bold",
-        color: "#1e293b",
+        color: "#0f172a",
         fontFamily: "system-ui, sans-serif"
       }).setOrigin(0.5).setDepth(D_WALL + 1);
 
-      const cols = 9;
-      const rows = 4;
-      const cw = (pW - 18) / cols;
-      const ch = (pH - 28) / rows;
-      const elemColors = [0xfef08a, 0xbae6fd, 0xbbf7d0, 0xfecaca, 0xe9d5ff];
+      const ptRows = [
+        ["H","","","","","","","","","","","","","","","","","He"],
+        ["Li","Be","","","","","","","","","","","B","C","N","O","F","Ne"],
+        ["Na","Mg","","","","","","","","","","","Al","Si","P","S","Cl","Ar"],
+        ["K","Ca","Sc","Ti","V","Cr","Mn","Fe","Co","Ni","Cu","Zn","Ga","Ge","As","Se","Br","Kr"],
+        ["Rb","Sr","Y","Zr","Nb","Mo","Tc","Ru","Rh","Pd","Ag","Cd","In","Sn","Sb","Te","I","Xe"],
+        ["Cs","Ba","*","Hf","Ta","W","Re","Os","Ir","Pt","Au","Hg","Tl","Pb","Bi","Po","At","Rn"],
+        ["Fr","Ra","**","Rf","Db","Sg","Bh","Hs","Mt","Ds","Rg","Cn","Nh","Fl","Mc","Lv","Ts","Og"]
+      ];
+      const cols = 18;
+      const rows = 7;
+      const cw = (pW - 12) / cols;
+      const ch = (pH - 24) / rows;
+      const showText = cw >= 10;
+      const symFont = Math.max(5, Math.floor(cw * 0.48)) + "px";
+
+      const getElemColor = (c, sym) => {
+        if (sym === "H") return 0xbbf7d0;
+        if (c === 17) return 0xe9d5ff; // noble gases
+        if (c === 16) return 0xfef08a; // halogens
+        if (c === 0) return 0xfecaca;  // alkali
+        if (c === 1) return 0xfed7aa;  // alkaline earth
+        if (c >= 2 && c <= 11) return 0xbae6fd; // transition
+        if (c >= 12 && c <= 15) return 0xbbf7d0; // post-transition / nonmetals
+        return 0xe2e8f0;
+      };
+
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          if (r === 0 && c > 0 && c < cols - 1) continue;
-          g.fillStyle(elemColors[(r + c) % elemColors.length], 1);
-          g.fillRect(pX + 9 + c * cw, pY + 21 + r * ch, cw - 2, ch - 2);
+          const sym = ptRows[r][c];
+          if (!sym) continue;
+          const ex = pX + 6 + c * cw;
+          const ey = pY + 18 + r * ch;
+          g.fillStyle(getElemColor(c, sym), 1);
+          g.fillRect(ex, ey, cw - 1, ch - 1);
+          g.lineStyle(0.5, 0x94a3b8, 0.7);
+          g.strokeRect(ex, ey, cw - 1, ch - 1);
+          if (showText) {
+            this.add.text(ex + (cw - 1) / 2, ey + (ch - 1) / 2, sym, {
+              fontSize: symFont,
+              fontStyle: "bold",
+              color: "#0f172a",
+              fontFamily: "system-ui, sans-serif"
+            }).setOrigin(0.5).setDepth(D_WALL + 1);
+          }
         }
       }
     }
