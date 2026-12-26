@@ -79,6 +79,18 @@
 
       class CartLabScene extends Phaser.Scene {
         constructor() { super("CartLabScene"); }
+        preload() {
+          // Load every cart item's real SVG illustration as a crisp Phaser texture
+          allIds.forEach((id) => {
+            const obj = objectsDB[id];
+            if (!obj || !obj.svg) return;
+            const svgStr = obj.svg.includes('xmlns=')
+              ? obj.svg
+              : obj.svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" ');
+            const uri = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgStr);
+            this.load.image("obj_" + id, uri);
+          });
+        }
         create() {
           const W = this.scale.width;
           const H = this.scale.height;
@@ -125,21 +137,18 @@
           this.physics.add.collider(group, tableStatic);
           this.physics.add.collider(group, group);
 
-          // Spawn all cart items + goggles & gloves spaced neatly
+          // Spawn all cart items + goggles & gloves with real crisp SVG images
           const stepX = Math.max(58, (W - 60) / Math.max(1, allIds.length));
           allIds.forEach((id, i) => {
             const obj = objectsDB[id];
             if (!obj) return;
             const x = Phaser.Math.Clamp(38 + i * stepX, 34, W - 34);
             const c = this.add.container(x, this.tableTopY - 110 - (i % 2) * 35).setDepth(30);
-            const art = this.add.graphics();
-            art.fillStyle(id === "safety-goggles" ? 0x7dd3fc : id === "safety-gloves" ? 0xbfdbfe : 0xe2e8f0, 1);
-            art.lineStyle(2.5, 0x334155, 1);
-            art.fillRoundedRect(-20, -18, 40, 36, 8).strokeRoundedRect(-20, -18, 40, 36, 8);
-            const lbl = this.add.text(0, 30, obj.label, {
+            const art = this.add.image(0, -4, "obj_" + id).setDisplaySize(54, 54);
+            const lbl = this.add.text(0, 32, obj.label, {
               fontSize: "9px", fontStyle: "bold", color: "#0f172a",
               backgroundColor: "rgba(255,255,255,0.92)", padding: { x: 4, y: 1.5 },
-              wordWrap: { width: 64 }, align: "center", fontFamily: "system-ui, sans-serif"
+              wordWrap: { width: 66 }, align: "center", fontFamily: "system-ui, sans-serif"
             }).setOrigin(0.5);
             c.add([art, lbl]).setSize(56, 56);
             this.physics.world.enable(c);
@@ -152,7 +161,7 @@
             c.on("dragend", () => { c.body.setAllowGravity(true); c.setDepth(30); });
           });
 
-          showToast(`${cart.length} items cart se aa gaye! Try combining them.`);
+          showToast(`${cart.length} items cart se aa gaye! Drag karke combine karo.`);
         }
       }
 
