@@ -30,6 +30,7 @@
 
   let state = {
     cleaned: false,
+    holdingRibbon: false,
     burned: false,
     hasLead: false,
     hasKI: false,
@@ -69,7 +70,8 @@
 
     if (activityId === "activity-1-1") {
       if (!state.cleaned) stepPill.textContent = "Sandpaper ko Magnesium Ribbon par drag ya tap karo";
-      else if (!state.burned) stepPill.textContent = "Ab saaf Ribbon ko Burner par le jaao!";
+      else if (!state.holdingRibbon) stepPill.textContent = "Ab Pair of Tongs se saaf Ribbon ko pakdo!";
+      else if (!state.burned) stepPill.textContent = "Ab Tongs + Ribbon ko Burner par le jaao!";
     } else if (activityId === "activity-1-2") {
       if (!state.hasLead) stepPill.textContent = "Lead Nitrate ko Test Tube par drag/tap karo";
       else if (!state.hasKI) stepPill.textContent = "Ab Potassium Iodide ko Test Tube me daalo!";
@@ -193,13 +195,31 @@
         updateStepUI();
         return true;
       }
-      if ((srcId === "magnesium-ribbon" && targetId === "burner") || (srcId === "burner" && targetId === "magnesium-ribbon")) {
+      if ((srcId === "tongs" && targetId === "magnesium-ribbon") || (srcId === "magnesium-ribbon" && targetId === "tongs")) {
         if (!state.cleaned) {
           showToast("Pehle sandpaper se ribbon saaf karo — ganda ribbon jalega nahi, upar oxide ki parat hai.");
           return true;
         }
-        if (!items["tongs"]) {
-          showToast("Pehle Tongs (chimta) laao — magnesium bahut tej garam hota hai, haath jal sakta hai!");
+        if (!state.holdingRibbon) {
+          state.holdingRibbon = true;
+          const tongsEl = items["tongs"].el;
+          tongsEl.querySelector(".obj-art").innerHTML = objectsDB["tongs"].svgHoldingRibbon;
+          tongsEl.querySelector(".obj-label").textContent = "Tongs + Ribbon";
+          tongsEl.querySelector(".obj-state").textContent = "Ready to burn!";
+          items["magnesium-ribbon"].el.style.display = "none";
+          vibrate(18);
+          showToast("Badhiya! Ab tongs se ribbon pakad liya — ise burner par le jaao!");
+        }
+        updateStepUI();
+        return true;
+      }
+      if ((srcId === "magnesium-ribbon" && targetId === "burner") || (srcId === "burner" && targetId === "magnesium-ribbon") || (srcId === "tongs" && targetId === "burner") || (srcId === "burner" && targetId === "tongs")) {
+        if (!state.cleaned) {
+          showToast("Pehle sandpaper se ribbon saaf karo — ganda ribbon jalega nahi, upar oxide ki parat hai.");
+          return true;
+        }
+        if (!state.holdingRibbon) {
+          showToast("Pehle Tongs (chimta) se ribbon ko pakdo — magnesium bahut tej garam hota hai, haath jal sakta hai!");
           return true;
         }
         if (!state.burned) {
@@ -207,7 +227,7 @@
           state.done = true;
           const burnArt = items["burner"].el.querySelector(".obj-art");
           burnArt.classList.add("burning");
-          items["magnesium-ribbon"].el.querySelector(".obj-state").textContent = "Burnt!";
+          items["tongs"].el.querySelector(".obj-state").textContent = "Burnt!";
           if (items["watch-glass"]) {
             items["watch-glass"].el.querySelector(".obj-art").innerHTML = objectsDB["watch-glass"].svgWithAsh;
             items["watch-glass"].el.querySelector(".obj-state").textContent = "MgO Ash";
@@ -372,6 +392,7 @@
     selectedId = null;
     state = {
       cleaned: false,
+      holdingRibbon: false,
       burned: false,
       hasLead: false,
       hasKI: false,

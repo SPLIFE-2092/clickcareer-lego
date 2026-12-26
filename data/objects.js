@@ -49,6 +49,14 @@ window.CC_OBJECTS = {
       <path d="M26 66 L50 30 Q56 22 64 28" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
       <circle cx="21" cy="63" r="5" stroke="#0f172a" stroke-width="3"/>
       <circle cx="31" cy="65" r="5" stroke="#0f172a" stroke-width="3"/>
+    </svg>`,
+    svgHoldingRibbon: `<svg viewBox="0 0 80 80" fill="none">
+      <path d="M14 60 L38 28 Q44 20 52 24" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+      <path d="M22 64 L44 32 Q50 24 58 30" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="17" cy="61" r="4.5" stroke="#0f172a" stroke-width="3"/>
+      <circle cx="27" cy="63" r="4.5" stroke="#0f172a" stroke-width="3"/>
+      <path d="M48 24 C56 18, 66 24, 72 18" stroke="#94a3b8" stroke-width="7" stroke-linecap="round"/>
+      <path d="M48 24 C56 18, 66 24, 72 18" stroke="#f1f5f9" stroke-width="3" stroke-linecap="round"/>
     </svg>`
   },
   "burner": {
