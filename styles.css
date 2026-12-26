@@ -1866,3 +1866,38 @@ body.dark-room .t.active{
 #hint.hint-open .ht::before {
   content: "▾ ";
 }
+
+/* ── MOLECULE 3D: Clean full-width viewer on top, list & properties below ── */
+#mol3d-wrap, .mol3d-grid, #mol3d > div:last-child {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+}
+#mol3d #mol3d-stage, #mol3d #mol3d-canvas-wrap, #mol3d .mol3d-viewport {
+  order: 1 !important;
+  width: 100% !important;
+  min-height: 56vh !important;
+  height: 56vh !important;
+  position: relative !important;
+}
+#mol3d #mol3d-sidebar, #mol3d .mol3d-sidebar, #mol3d .ml-panel {
+  order: 2 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  position: static !important;
+  height: auto !important;
+  max-height: 300px !important;
+  overflow-y: auto !important;
+}
+#mol3d #mol3d-right, #mol3d .mol3d-props, #mol3d .mol3d-info-panel {
+  order: 3 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  position: static !important;
+  height: auto !important;
+  max-height: none !important;
+}
+#mol3d .mol3d-toolbar, #mol3d #mol3d-controls {
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
