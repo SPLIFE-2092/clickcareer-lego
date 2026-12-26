@@ -1,0 +1,17 @@
+{
+  "name": "Click Career — Virtual Chemistry Lab",
+  "short_name": "Click Career",
+  "description": "Interactive virtual chemistry laboratory by Click Career",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fdfaf5",
+  "theme_color": "#c07010",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

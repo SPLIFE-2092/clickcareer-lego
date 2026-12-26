@@ -1,55 +1,923 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ClickCareer — Interactive CBSE Science Lab</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Click Career — Virtual Chemistry Lab</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" href="icon-2.png">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Syne:wght@600;700;800&display=stylesheet" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" id="pwa-apple-icon">
+<meta name="theme-color" content="#c07010">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Click Career">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="application-name" content="Click Career">
+<meta name="msapplication-TileColor" content="#c07010">
+
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/motion@12.34.5/dist/motion.js"></script>
 </head>
 <body>
-  <main class="hub">
-    <div class="hub-brand">
-      <div class="hub-logo">CC</div>
-      <h1>ClickCareer</h1>
+<div id="hdr">
+  <div class="title"><a href="/" style="color:inherit;text-decoration:none;cursor:pointer;" title="Click Career Home">Click Career</a></div>
+  <div class="hdr-r">
+<div class="tabs">
+  <button class="tab active" id="tab-lab" onclick="switchTab('lab')">🔬 Lab</button>
+  <button class="tab" id="tab-pt" onclick="switchTab('pt')">⚛ Periodic Table</button>
+  <button class="tab" id="tab-burn" onclick="switchTab('burn')">🔥 Burn Room</button>
+  <button class="tab" id="tab-rad" onclick="switchTab('rad')">☢ Rad Lab</button>
+  <button class="tab" id="tab-crystal" onclick="switchTab('crystal')">💎 Crystal Lab</button>
+  <button class="tab" id="tab-mol3d" onclick="switchTab('mol3d')">🧪 Molecule 3D</button>
+  <button class="tab" id="tab-pyro" onclick="switchTab('pyro')">🎆 Pyro Lab</button>
+  <button class="tab" id="tab-calo" onclick="switchTab('calo')">🌡 Calorimetry</button>
+  <button class="tab" id="tab-guide" onclick="switchTab('guide')">📖 Guide</button>
+</div>
+    <div class="sbadge safe" id="sbadge">✓ SAFE</div>
+    <button id="btn-dark" onclick="toggleDark()">🌑 Dark</button>
+    <button id="btn-uv" onclick="toggleUV()">🔦 UV</button>
+    <button id="btn-cb" onclick="toggleColorblindMode()" title="Toggle Colorblind Accessibility Mode (A11y)">👁️ A11y</button>
+    <button id="snd" onclick="toggleSnd()">🔊</button>
+    <button id="btn-export" onclick="exportNotebookPDF()" title="Export lab notebook as PDF" style="background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r2);padding:5px 11px;cursor:pointer;font-size:10px;font-weight:600;color:var(--txt2);transition:all var(--t);font-family:var(--ui);">📄 Export</button>
+    <button id="pwa-install-btn" onclick="pwaInstall()" title="Install as app" style="display:none">⬇ Install</button>
+    <a id="btn-support" href="upi://pay?pa=9534884312@ybl&amp;pn=Click%20Career&amp;cu=INR" title="Support Click Career via UPI: 9534884312@ybl" style="display:inline-flex;align-items:center;gap:6px;background:#FFDD00;color:#000;font-family:var(--mono,monospace);font-weight:700;font-size:11px;padding:6px 11px;border-radius:8px;border:1.5px solid #000;text-decoration:none;white-space:nowrap;">☕ Support UPI · 9534884312@ybl</a>
+  </div>
+</div>
+
+<div id="lab" class="active">
+  <div id="lp">
+    <div class="ph"><span>Reagents</span><small>click to add</small></div>
+    <div style="padding:6px 8px;border-bottom:1px solid var(--bdr2,rgba(0,0,0,.08));flex-shrink:0;">
+      <input id="reagent-search" type="search" placeholder="Search any chemical..." oninput="rebuildList()" style="width:100%;padding:6px 9px;font-size:11.5px;border:1px solid var(--bdr,#cbd5e1);border-radius:7px;background:var(--bg,#fff);color:var(--txt,#0f172a);outline:none;font-family:var(--ui,inherit);" />
     </div>
-    <p class="hub-sub">
-      CBSE Class 10 Science activities on a clean white lab board. Search any chemical or tool from your book, drag it onto the table, and learn by doing.
-    </p>
+    <div class="rscroll" id="rlist"></div>
+  </div>
+  <div id="mid">
+    <div id="scene">
+      <canvas id="cv"></canvas>
+      <div id="hud">
+        <div class="mbox" title="Illustrative reference pH for a single reagent; mixture pH is not calculated"><div class="mlbl">pH (ref.)</div><div class="mval" id="mph">—</div></div>
+        <div class="mbox"><div class="mlbl">°C</div><div class="mval" id="mtmp">22</div></div>
+        <div class="mbox"><div class="mlbl">mL</div><div class="mval" id="mvol">0</div></div>
+        <div id="hud-cb" class="hud-cb-badge" style="display:none"></div>
+      </div>
+      <div id="rpop"><div class="re" id="re">⚗</div><div class="rn" id="rn"></div><div class="req" id="req"></div><div class="rd" id="rd"></div><div class="rpr" id="rpr"></div><div class="rconcept" id="rconcept"></div><div id="rcb-badge" class="rcb-badge" style="display:none"></div><button id="replay-btn" onclick="replayRxn()" title="Replay visual effect">▶ Replay</button></div>
+      <div id="table-eq" style="position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:90%;text-align:center;pointer-events:none;z-index:8;display:none;padding:8px 18px;border-radius:10px;background:rgba(255,252,245,0.88);border:1.5px solid rgba(154,96,32,0.35);box-shadow:0 4px 16px rgba(0,0,0,0.08);backdrop-filter:blur(4px);">
+        <div id="teq-title" style="font-size:11px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;color:#8a4f0a;font-family:var(--mono,monospace);"></div>
+        <div id="teq-formula" style="font-size:19px;font-weight:800;color:#1e293b;margin:2px 0;font-family:var(--mono,monospace);"></div>
+        <div id="teq-desc" style="font-size:11.5px;color:#475569;font-family:var(--ui,sans-serif);"></div>
+      </div>
+<script src="js/table-eq.js"></script>
+      <div id="hint"></div>
+      <div id="evap-strip">💨 Evaporating…</div>
+      <div id="gas-panel">
+        <div class="gp-title">Gas Collected</div>
+        <div class="gp-name" id="gp-name">—</div>
+        <div class="gp-vol" id="gp-vol">0 mL</div>
+        <button id="btn-ignite" onclick="igniteGas()">🔥 Ignite</button>
+      </div>
+    </div>
+    <div id="bot">
+      <span class="blbl">Beaker:</span>
+      <div class="slots">
+        <div class="slot" id="s0">empty</div>
+        <div class="slot" id="s1">empty</div>
+        <div class="slot" id="s2">empty</div>
+        <div class="slot" id="s3">empty</div>
+      </div>
+      <div class="hctrl">
+        <span class="hclbl">🔥 Flame</span>
+        <input type="range" id="hslider" min="0" max="100" value="0" oninput="setHeat(+this.value)">
+        <span class="hcval" id="hval">OFF</span>
+      </div>
+      <div class="hctrl">
+        <span class="hclbl">💧 Dose</span>
+        <div class="dseg">
+          <button class="dseg-b" id="dseg-drop" onclick="setDose('drop')">Drop</button>
+          <button class="dseg-b on" id="dseg-pour" onclick="setDose('pour')">Pour</button>
+        </div>
+      </div>
+      <button id="btn-ice" class="icb" onclick="toggleIce()" title="Immersion ice bath — cools the beaker to ~2 °C">🧊 Ice Bath</button>
+      <button class="brst" onclick="resetLab()">↺ Reset</button>
+    </div>
+  </div>
+  <div id="rp">
+    <div class="ph"><span>Analysis</span></div>
+    <div class="phstrip">
+      <div class="phslbl">pH Strip</div>
+      <div class="phbar"><div class="phn" id="phn" style="display:none"></div></div>
+      <div class="phnums"><span>0</span><span>2</span><span>4</span><span>7</span><span>10</span><span>12</span><span>14</span></div>
+      <div id="ph-state-lbl" class="ph-state-lbl"></div>
+      <div style="font-size:10px;line-height:1.4;color:var(--txt2);margin-top:5px">Single-reagent values are illustrative at 25 °C. Mixture pH needs concentrations and equilibrium data; — means unknown, not neutral.</div>
+    </div>
+    <div class="tg">
+      <div class="thm"><div class="thtube"><div class="thfill" id="thf" style="height:15%"></div></div><div class="thbulb"></div></div>
+      <div><div class="tbig" id="tbig">22<span class="tunit">°C</span></div><div class="tlbl">Temperature</div><div class="tstat" id="tstat">Room temp</div></div>
+    </div>
+    <div id="geiger-panel" style="display:none">
+      <div class="ph" style="background:#1a1208"><span style="color:#907a45">☢ RADIATION</span><span id="rad-badge" class="sbadge safe" style="font-size:7px">BACKGROUND</span></div>
+      <div style="padding:8px 11px;border-bottom:1px solid #2a1e0e;background:#f0e8d8">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="position:relative;width:72px;height:40px;flex-shrink:0">
+            <svg width="72" height="40" viewBox="0 0 72 40">
+              <path d="M4 38 A34 34 0 0 1 68 38" stroke="#cfc0a0" stroke-width="4" fill="none"/>
+              <path id="geiger-arc" d="M4 38 A34 34 0 0 1 68 38" stroke="#a07840" stroke-width="4" fill="none" stroke-dasharray="107" stroke-dashoffset="107"/>
+              <line id="geiger-needle" x1="36" y1="38" x2="36" y2="10" stroke="#e8b030" stroke-width="2" stroke-linecap="round" transform="rotate(0,36,38)"/>
+              <circle cx="36" cy="38" r="3" fill="#e8b030"/>
+            </svg>
+          </div>
+          <div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:#e8b030;line-height:1" id="rad-val">0.12</div>
+            <div style="font-size:7px;color:#705a2a;letter-spacing:1px;text-transform:uppercase">μSv/hr</div>
+            <div style="font-size:8px;color:#907a45;margin-top:2px" id="rad-type">Background</div>
+          </div>
+        </div>
+        <div style="margin-top:7px">
+          <div style="font-size:6.5px;color:#3a2e18;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px">Decay Type</div>
+          <div style="display:flex;gap:3px" id="decay-chips"></div>
+        </div>
+        <div style="display:none;margin-top:6px;background:#ede8dc;border-radius:3px;padding:3px 6px;font-size:8px;color:#807040" id="half-life-display"></div>
+      </div>
+      <div style="padding:6px 11px;border-bottom:1px solid #2a1e0e;background:#f0e8d8">
+        <div style="font-size:6.5px;color:#3a2e18;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:4px">Geiger Counter</div>
+        <div style="display:flex;gap:2px;align-items:flex-end;height:22px" id="geiger-bars"></div>
+      </div>
+    </div>
+    <!-- Discovery progress bar -->
+    <div id="disc-bar">
+      <div id="disc-bar-label">
+        <span>Reactions Discovered: <span id="disc-count">0 / 0</span></span>
+        <span id="disc-streak" class="disc-streak"></span>
+      </div>
+      <div id="disc-progress"><div id="disc-progress-fill"></div></div>
+    </div>
+    <!-- Daily challenge -->
+    <div id="challenge-card">
+      <div class="chal-header"><span>⭐ Daily Challenge</span><span id="chal-badge">✓ Complete!</span></div>
+      <div id="chal-text">Loading…</div>
+      <div id="chal-reward"></div>
+      <div id="chal-prog"><div id="chal-prog-fill"></div></div>
+    </div>
+    <!-- Notebook: Log | Discoveries | Achievements | Stats -->
+    <div id="notebook-wrap">
+      <div id="nb-tabs">
+        <button class="nbt active" id="nbt-obs" onclick="switchNbTab('obs')">Log <small id="ocnt" style="opacity:.6;font-weight:400"></small></button>
+        <button class="nbt" id="nbt-disc" onclick="switchNbTab('disc')">Found</button>
+        <button class="nbt" id="nbt-learn" onclick="switchNbTab('learn')">Learn</button>
+        <button class="nbt" id="nbt-ach" onclick="switchNbTab('ach')">Awards</button>
+        <button class="nbt" id="nbt-stats" onclick="switchNbTab('stats')">Stats</button>
+      </div>
+      <div id="nb-content">
+        <div id="nb-obs" class="ol"></div>
+        <div id="nb-disc"></div>
+        <div id="nb-learn"></div>
+        <div id="nb-ach"></div>
+        <div id="nb-stats"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Achievement toast -->
+<div id="ach-toast">
+  <div id="ach-icon">🏆</div>
+  <div><div id="ach-title"></div><div id="ach-desc"></div></div>
+</div>
 
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;">
-      <a class="btn btn-primary" href="equipments/">Equipments Catalog</a>
-      <a class="btn btn-primary" href="chemicals/">Chemicals Catalog</a>
-      <a class="btn btn-hint" href="lab/">My Lab (Cart) →</a>
+<div id="pt">
+  <div id="pt-toolbar">
+    <div class="pt-logo">⚛ <span>118</span> Elements</div>
+    <div id="pt-filter-chips">
+      <button class="pt-chip active-filter" data-cat="all" onclick="filterPT('all')" style="background:#3a2a80;color:#fff;border-color:#3a2a80;">All</button>
+    </div>
+    <input type="text" id="pt-search" placeholder="Search element…" oninput="searchPT(this.value)">
+    <button id="pt-compare-btn" onclick="toggleCompare()">⚖ Compare</button>
+    <button id="pt-fit-btn" onclick="togglePTFit()" title="Fit the whole table on screen — all elements visible without scrolling">⛶ Fit</button>
+  </div>
+  <div id="pt-scroll">
+    <div id="pt-fit-wrap">
+      <div id="ptgrid"></div>
+    </div>
+  </div>
+  <div id="pt-info"><div id="pt-empty"><span>⚛</span><p>Click any element for details</p></div></div>
+<div id="pt-cmp-panel"></div>
+</div>
+
+<div id="burn">
+  <div id="burn-left">
+    <div class="bph"><span>Reagents</span><small id="burn-count">—</small></div>
+    <div class="bsearch"><input id="burn-search" type="text" placeholder="🔍 Formula / element…" autocomplete="off"></div>
+    <div class="bscroll" id="burn-list"></div>
+  </div>
+  <div id="burn-mid">
+    <div id="burn-canvas-wrap">
+      <canvas id="bcv"></canvas>
+    </div>
+    <div id="burn-info">
+      <div id="binfo-elem">
+        <div style="font-size:9px;color:#5a4020;margin-bottom:4px;text-transform:uppercase;letter-spacing:1px;font-weight:700">Element</div>
+        <div class="bi-sym" id="bi-sym" style="color:#c89030">—</div>
+        <div class="bi-name" id="bi-name">Select a reagent</div>
+        <div class="bi-cat" id="bi-cat" style="color:#6a4020"></div>
+      </div>
+      <div id="binfo-heat">
+        <div class="bih-title">Flame Properties</div>
+        <div class="bih-row"><span class="bih-lbl">Emission lines</span><span class="bih-val" id="bih-col">—</span></div>
+        <div class="bih-row"><span class="bih-lbl">Wavelength</span><span class="bih-val" id="bih-wl">—</span></div>
+        <div class="bih-row"><span class="bih-lbl">Ion</span><span class="bih-val" id="bih-ion">—</span></div>
+        <div class="bih-row"><span class="bih-lbl">Excitation</span><span class="bih-val" id="bih-exc">—</span></div>
+        <div class="bih-row bih-cb-row" id="bih-cb-row" style="display:none"><span class="bih-lbl">Color (A11y)</span><span class="bih-val" id="bih-cb-desc">—</span></div>
+        <div style="margin-top:5px;height:10px;border-radius:2px;position:relative;" id="bih-swatch"></div>
+      </div>
+      <div id="bfresult">
+        <div style="font-size:9px;color:#5a4020;margin-bottom:6px;text-transform:uppercase;letter-spacing:1px;font-weight:700">Spectral Lines</div>
+        <div id="bfr-spectrum"></div>
+        <div style="margin-top:6px;font-size:8px;color:#5a4020;line-height:1.5" id="bfr-desc">Hold a reagent over the flame to see its emission spectrum.</div>
+      </div>
+    </div>
+  </div>
+  <div id="burn-right">
+    <div class="bph"><span>Flame Log</span><small id="blog-cnt">0</small></div>
+    <div id="burn-log"></div>
+  </div>
+</div>
+
+<!-- ══════════════════ RADIATION LAB ══════════════════ -->
+<div id="rad">
+  <!-- LEFT: Isotope selector -->
+  <div id="rad-left">
+    <div class="rph"><span>Isotopes</span><small id="rad-iso-count">0 loaded</small></div>
+    <div id="rad-iso-search-wrap">
+      <input id="rad-iso-search" type="text" placeholder="🔍 Search…" oninput="filterIsoList(this.value)">
+      <div id="rad-decay-filters">
+        <button class="rdfbtn active" data-t="all"  onclick="setIsoFilter('all')">All</button>
+        <button class="rdfbtn" data-t="α"   onclick="setIsoFilter('α')">α</button>
+        <button class="rdfbtn" data-t="β"   onclick="setIsoFilter('β')">β/β⁺</button>
+        <button class="rdfbtn" data-t="γ"   onclick="setIsoFilter('γ')">γ</button>
+        <button class="rdfbtn" data-t="n"   onclick="setIsoFilter('n')">n</button>
+      </div>
+    </div>
+    <div class="rscr2" id="rad-isotope-list"></div>
+  </div>
+
+  <!-- MIDDLE: Canvas + controls -->
+  <div id="rad-mid">
+    <div id="rad-canvas-wrap">
+      <canvas id="rad-cv"></canvas>
+      <!-- HUD pills -->
+      <div style="position:absolute;top:10px;left:10px;right:10px;display:flex;gap:7px;pointer-events:none">
+        <div class="rad-hud-card">
+          <div class="rhc-lbl">Dose Rate</div>
+          <div class="rhc-val" id="rad-dose">0.12</div>
+          <div class="rhc-unit">μSv/h</div>
+        </div>
+        <div class="rad-hud-card">
+          <div class="rhc-lbl">Activity</div>
+          <div class="rhc-val" id="rad-act">—</div>
+          <div class="rhc-unit" id="rad-act-unit">Bq</div>
+        </div>
+        <div class="rad-hud-card" style="flex:1.5">
+          <div class="rhc-lbl">Half-Life</div>
+          <div class="rhc-val" style="font-size:13px" id="rad-hl">—</div>
+          <div class="rhc-unit" id="rad-decay-mode">—</div>
+        </div>
+        <div class="rad-hud-card">
+          <div class="rhc-lbl">Shield</div>
+          <div class="rhc-val" style="font-size:13px" id="rad-shield-val">NONE</div>
+          <div class="rhc-unit" id="rad-shield-eff">0% atten.</div>
+        </div>
+        <div class="rad-hud-card">
+          <div class="rhc-lbl">B-Field</div>
+          <div class="rhc-val" style="font-size:13px" id="rad-bfield-val">OFF</div>
+          <div class="rhc-unit">Tesla</div>
+        </div>
+      </div>
+      <!-- Mode label -->
+      <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none">
+        <div style="font-size:8px;color:var(--rad);letter-spacing:2px;text-transform:uppercase;background:rgba(0,0,0,.6);padding:3px 10px;border-radius:10px" id="rad-mode-label">☁ Cloud Chamber</div>
+        <div style="font-size:7px;color:var(--txt3);margin-top:2px" id="rad-isotope-label">No isotope loaded</div>
+      </div>
+    </div>
+    <!-- Controls -->
+    <div id="rad-controls">
+      <div class="rctrl">
+        <div class="rctrl-lbl">Mode</div>
+        <div class="rctrl-row" style="gap:4px">
+          <button class="rbtn active" id="btn-cloud" onclick="setRadMode('cloud')">☁ Cloud</button>
+          <button class="rbtn" id="btn-decay"   onclick="setRadMode('decay')">📉 Decay</button>
+          <button class="rbtn" id="btn-dose"    onclick="setRadMode('dose')">📡 Dose</button>
+          <button class="rbtn" id="btn-fission"    onclick="setRadMode('fission')">⚛ Fission</button>
+          <button class="rbtn" id="btn-reactor"    onclick="setRadMode('reactor')">🏭 Reactor</button>
+          <button class="rbtn" id="btn-livedecay"  onclick="setRadMode('livedecay')">⏱ Live</button>
+          <button class="rbtn" id="btn-compton"    onclick="setRadMode('compton')">🧲 Compton</button>
+          <button class="rbtn" id="btn-cosmic"     onclick="setRadMode('cosmic')">🌌 Cosmic</button>
+          <button class="rbtn" id="btn-dosecalc"   onclick="setRadMode('dosecalc')">💊 Dose Calc</button>
+          <button class="rbtn" id="btn-activation" onclick="setRadMode('activation')">⚗ Activation</button>
+        </div>
+      </div>
+      <div class="rctrl">
+        <div class="rctrl-lbl">🛡 Shield</div>
+        <div class="rctrl-row" style="gap:4px">
+          <button class="rbtn active" id="sh-none"     onclick="setShield('none')">None</button>
+          <button class="rbtn" id="sh-paper"    onclick="setShield('paper')">Paper</button>
+          <button class="rbtn" id="sh-al"       onclick="setShield('al')">Al</button>
+          <button class="rbtn" id="sh-steel"    onclick="setShield('steel')">Steel</button>
+          <button class="rbtn" id="sh-pb"       onclick="setShield('pb')">Pb</button>
+          <button class="rbtn" id="sh-concrete" onclick="setShield('concrete')">Concrete</button>
+          <button class="rbtn" id="sh-water"    onclick="setShield('water')">Water</button>
+          <button class="rbtn" id="sh-bpoly"    onclick="setShield('bpoly')">B‑Poly</button>
+        </div>
+      </div>
+      <div class="rctrl">
+        <div class="rctrl-lbl">📏 Thickness</div>
+        <div class="rctrl-row">
+          <input type="range" class="rslider" id="rad-thick-slider" min="1" max="100" step="1" value="10" oninput="setShieldThickness(+this.value)">
+          <span class="rval" id="rad-thick-val">×1.0</span>
+        </div>
+      </div>
+      <div class="rctrl">
+        <div class="rctrl-lbl">⚖️ Source mass</div>
+        <div class="rctrl-row">
+          <input type="range" class="rslider" id="rad-mass-slider" min="0" max="100" step="0.1" value="33.3" oninput="setRadMass(+this.value)">
+          <span class="rval" id="rad-mass-val">1 µg</span>
+        </div>
+        <div style="font-size:6.5px;color:var(--txt3);font-family:var(--ui);padding:1px 2px 0" id="rad-mass-hint">load an isotope</div>
+      </div>
+      <div class="rctrl" id="rad-reactor-ctrls" style="display:none">
+        <div class="rctrl-lbl">🏭 Core &amp; rods</div>
+        <div class="rctrl-row" style="gap:4px">
+          <div style="flex:1;min-width:96px">
+            <input type="range" class="rslider" id="rad-fuel-slider" min="0" max="100" step="0.5" value="82.3" oninput="setFuelMass(+this.value)">
+            <span class="rval" id="rad-fuel-val">52 kg</span>
+          </div>
+          <div style="flex:1;min-width:96px">
+            <input type="range" class="rslider" id="rad-rod-slider" min="0" max="100" step="1" value="50" oninput="setRods(+this.value)">
+            <span class="rval" id="rad-rod-val">50% in</span>
+          </div>
+          <button class="rbtn danger" onclick="radDoScram()">🚨 SCRAM</button>
+        </div>
+        <div style="font-size:6.5px;color:var(--txt3);font-family:var(--ui);padding:1px 2px 0" id="rad-fuel-note">—</div>
+      </div>
+      <div class="rctrl">
+        <div class="rctrl-lbl">🧲 B-Field</div>
+        <div class="rctrl-row">
+          <input type="range" class="rslider" id="rad-bfield-slider" min="0" max="5" step="0.1" value="0" oninput="setRadBField(+this.value)">
+          <span class="rval" id="rad-bfield-disp">0 T</span>
+        </div>
+      </div>
+      <div class="rctrl" style="border-right:none">
+        <div class="rctrl-lbl">Actions</div>
+        <div class="rctrl-row" style="gap:4px">
+          <button class="rbtn" onclick="radAddToLab()">→ Lab</button>
+          <button class="rbtn danger" onclick="radReset()">↺ Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Data panel -->
+  <div id="rad-right">
+    <div class="rph"><span>Instrument Panel</span><small id="rad-log-cnt">0 events</small></div>
+
+    <div class="rad-panel-sect">
+      <div class="rps-lbl" style="margin-bottom:4px">Mode Guide</div>
+      <div id="rad-guide-title">Cloud Chamber</div>
+      <div id="rad-guide-copy">Watch charged particles leave condensation trails and compare how shielding or magnetic fields affect them.</div>
+      <div id="rad-guide-loaded">No source loaded yet. Pick an isotope from the left to explore this mode.</div>
+      <div class="rad-guide-row" id="rad-guide-tips"></div>
+      <div class="rad-guide-row" id="rad-guide-targets"></div>
     </div>
 
-    <div class="hub-list">
-      <a class="hub-card" href="class-10/chemistry/activity-1-1/">
-        <div>
-          <span class="hub-badge">Class 10 · Chemistry · Ch 1</span>
-          <h2>Activity 1.1 — Burning Magnesium Ribbon</h2>
-          <p>Clean with sandpaper, hold with tongs, burn over flame &amp; collect MgO ash.</p>
+    <!-- Dose meter row -->
+    <div class="rad-panel-sect" style="display:flex;gap:8px;align-items:center">
+      <div style="flex:1">
+        <div class="rps-lbl" style="margin-bottom:3px">☢ Dose Rate</div>
+        <div style="display:flex;align-items:baseline;gap:4px">
+          <span style="font-family:var(--mono);font-size:22px;font-weight:700;color:var(--rad);line-height:1" id="rad-dose-rt">0.12</span>
+          <span style="font-size:8px;color:var(--txt3);font-family:var(--ui)">μSv/h</span>
         </div>
-        <span class="hub-arrow">→</span>
-      </a>
-
-      <a class="hub-card" href="class-10/chemistry/activity-1-2/">
-        <div>
-          <span class="hub-badge">Class 10 · Chemistry · Ch 1</span>
-          <h2>Activity 1.2 — Lead Nitrate + Potassium Iodide</h2>
-          <p>Mix both solutions in a test tube and watch the yellow precipitate form.</p>
+        <!-- Dose bar -->
+        <div style="margin-top:4px;height:4px;border-radius:2px;background:var(--bg3);overflow:hidden">
+          <div id="rad-dose-bar" style="height:100%;width:1%;background:var(--rad);border-radius:2px;transition:width .4s,background .4s"></div>
         </div>
-        <span class="hub-arrow">→</span>
-      </a>
-
-      <a class="hub-card" href="class-10/chemistry/activity-1-3/">
-        <div>
-          <span class="hub-badge">Class 10 · Chemistry · Ch 1</span>
-          <h2>Activity 1.3 — Zinc Granules + Dilute Acid</h2>
-          <p>See H₂ gas bubbles rise and tap the flask to feel the heat.</p>
+        <div style="display:flex;justify-content:space-between;margin-top:2px">
+          <span style="font-size:6.5px;color:var(--txt3);font-family:var(--ui)">background</span>
+          <span style="font-size:6.5px;color:var(--txt3);font-family:var(--ui)" id="rad-dose-label">Normal</span>
+          <span style="font-size:6.5px;color:var(--txt3);font-family:var(--ui)">critical</span>
         </div>
-        <span class="hub-arrow">→</span>
-      </a>
+      </div>
+      <div style="text-align:center;min-width:50px">
+        <div class="rps-lbl" style="margin-bottom:3px">CPM</div>
+        <div style="font-family:var(--mono);font-size:16px;font-weight:700;color:var(--amber)" id="rad-cpm">0</div>
+        <div style="font-size:6.5px;color:var(--txt3);font-family:var(--ui);margin-top:1px">Peak: <span id="rad-peak">0</span></div>
+      </div>
     </div>
-  </main>
-</body>
-</html>
+
+    <!-- Geiger waveform -->
+    <div class="rad-panel-sect" style="padding-top:6px;padding-bottom:6px">
+      <div class="rps-lbl" style="margin-bottom:4px">Geiger Counter <span style="text-transform:none;letter-spacing:0;color:var(--txt3)">(GM tube, 20 cm away)</span></div>
+      <div id="rad-geiger-canvas-wrap" style="height:44px;position:relative;border-radius:4px;overflow:hidden">
+        <canvas id="rad-geiger-cv" style="width:100%;height:100%"></canvas>
+      </div>
+      <div style="font-size:6.5px;color:var(--txt3);font-family:var(--ui);margin-top:3px;line-height:1.45" id="rad-geiger-note">background only: 0.25 counts/s = 15 CPM</div>
+    </div>
+
+    <!-- Energy spectrum -->
+    <div class="rad-panel-sect">
+      <div class="rps-lbl" style="margin-bottom:4px">📊 Energy Spectrum</div>
+      <div style="border-radius:4px;overflow:hidden">
+        <canvas id="rad-spectrum-cv" style="width:100%;height:52px;display:block"></canvas>
+      </div>
+    </div>
+
+    <!-- Nuclear equation panel -->
+    <div class="rad-panel-sect">
+      <div class="rps-lbl" style="margin-bottom:4px">⚛ Nuclear Equation</div>
+      <div id="rad-nuc-eq" style="font-size:9px;color:var(--teal);font-family:var(--mono);line-height:1.7;word-break:break-all;min-height:22px">—</div>
+    </div>
+
+    <!-- Decay chain -->
+    <div class="rad-panel-sect">
+      <div class="rps-lbl" style="margin-bottom:4px">⛓ Decay Chain</div>
+      <div id="rad-decay-chain" style="font-size:7.5px;color:var(--txt3);font-family:'JetBrains Mono',monospace;line-height:2;word-break:break-all">—</div>
+    </div>
+
+    <!-- Model & sources: say what the numbers are made of -->
+    <div class="rad-panel-sect" style="border-bottom:none">
+      <div class="rps-lbl" style="margin-bottom:4px">🔬 Model &amp; Sources</div>
+      <div style="font-size:6.5px;color:var(--txt3);font-family:var(--ui);line-height:1.6">
+        Every number here is computed, not art-directed:
+        <div style="margin-top:3px">· <b>λ</b> = ln2/t½ and <b>A<sub>sp</sub></b> = λ·N<sub>A</sub>/M from the NUBASE/LNHB evaluated half-lives</div>
+        · <b>Air kerma</b> Ṙ = A·y·E·(µ<sub>en</sub>/ρ)<sub>air</sub>/4πr², with µ<sub>en</sub>/ρ from NIST XCOM; <b>H*(10)</b> = k(E)·K<sub>air</sub> (ICRU 47: 1.20 Sv/Gy at 662 keV)<br>
+        · <b>Photon attenuation</b> I/I₀ = e<sup>−(µ/ρ)ρt</sup> — narrow beam, so scattered photons are <i>not</i> counted (real dose behind thick shielding is up to ~2–3× higher; no buildup factor)<br>
+        · <b>α</b> range 0.318·E<sup>1.5</sup> cm in air (Bragg–Kleeman) · <b>β</b> range 412·E<sup>1.265</sup> mg/cm² (Katz–Penfold) · <b>n</b> exp(−Σ<sub>R</sub>t) removal method (Shultis &amp; Faw 2010)<br>
+        · <b>Fission</b> k<sub>eff</sub> = k∞/(1+M²B²) with M² fixed by the published critical mass · <b>reactor</b> one-group point kinetics (Λ = 1.2×10⁻⁴ s, λ<sub>d</sub> = 0.0784 s⁻¹) + Doppler feedback<br>
+        · <b>Geiger</b> counts = Φ·A<sub>tube</sub>·ε with a 1.5 mm steel wall, ε = 1% γ, τ = 190 µs, and Poisson statistics on top<br>
+        Limits: ICRP 103. Background 0.12 µSv/h is the world-average <i>external</i> rate (UNSCEAR).
+      </div>
+    </div>
+
+    <!-- Dose accumulator -->
+    <div class="rad-panel-sect">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div class="rps-lbl" style="margin-bottom:0">☢ Session Dose</div>
+        <button onclick="resetDoseAccum()" style="font-size:7px;padding:1px 6px;border-radius:8px;background:var(--bg3);border:1px solid var(--bdr2);color:var(--txt3);cursor:pointer;font-family:var(--ui)">Reset</button>
+      </div>
+      <div style="display:flex;align-items:baseline;gap:5px">
+        <span id="rad-accum-val" style="font-family:var(--mono);font-size:18px;font-weight:700;color:var(--amber)">0.00 μSv</span>
+        <span style="font-size:8px;color:var(--txt3);font-family:var(--ui)">μSv accumulated</span>
+      </div>
+      <div style="height:3px;border-radius:2px;background:var(--bg3);overflow:hidden;margin-top:4px">
+        <div id="rad-accum-bar" style="height:100%;width:0%;background:var(--amber);border-radius:2px;transition:width .6s"></div>
+      </div>
+      <div style="font-size:7px;color:var(--txt3);font-family:var(--ui);margin-top:2px;line-height:1.45">
+        ICRP 103 occupational limit <b style="color:var(--txt2)">20 mSv/y</b> averaged over 5 years (max 50 mSv in one year);
+        public limit 1 mSv/y; acute-effects threshold ≈ 1 Gy, LD₅₀ ≈ 4 Gy.
+      </div>
+    </div>
+
+    <!-- Emission type badges -->
+    <div class="rad-panel-sect" style="border-bottom:none">
+      <div class="rps-lbl" style="margin-bottom:4px">Emission Types</div>
+      <div id="rad-types" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+    </div>
+
+    <div id="rad-log"></div>
+  </div>
+</div>
+
+<!-- ══════════════════ CRYSTAL LAB ══════════════════ -->
+<div id="crystal">
+  <div id="crystal-left">
+    <div class="xph"><span>Crystal Library</span><small id="xcount">0 minerals</small></div>
+    <div id="x-search-wrap">
+      <input type="text" id="x-search" placeholder="🔍 Search minerals…" oninput="xFilterList(this.value)">
+    </div>
+    <div id="crystal-list"></div>
+  </div>
+  <div id="crystal-mid">
+    <div id="crystal-canvas-wrap">
+      <canvas id="xcv"></canvas>
+      <div id="crystal-hud">
+        <div class="xhud-pill" id="xhud-sys">—</div>
+        <div class="xhud-pill" id="xhud-hard">—</div>
+        <div class="xhud-pill" id="xhud-growth">Growing…</div>
+        <div class="xhud-pill" id="xhud-sg" style="display:none">—</div>
+        <div class="xhud-pill" id="xhud-atoms" style="display:none">⚛ Atoms</div>
+        <div class="xhud-pill" id="xhud-miller" style="display:none">Miller</div>
+      </div>
+      <div id="xreadout" class="xreadout">a=— b=— c=—</div>
+      <!-- Compare overlay -->
+      <div id="x-compare-bar" style="display:none;position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+        background:rgba(112,80,184,.92);border-radius:20px;padding:5px 14px;font-family:var(--ui);
+        font-size:8px;font-weight:700;color:#fff;letter-spacing:.5px;text-align:center;backdrop-filter:blur(6px);
+        border:1px solid rgba(255,255,255,.25)">
+        <span id="x-compare-lbl">Select a second crystal to compare</span>
+        <button onclick="xClearCompare()" style="background:none;border:none;color:#ddd;cursor:pointer;margin-left:8px;font-size:10px">✕</button>
+      </div>
+    </div>
+    <div id="xcap">Select a crystal to explore — unit-cell data appears in the right panel.</div>
+    <div id="xbuild-bar">
+      <button class="xbtn" id="xbuild-prev" onclick="xBuildStep(-1)">‹ Prev</button>
+      <div id="xbuild-dots" style="display:flex;gap:5px"></div>
+      <button class="xbtn" id="xbuild-next" onclick="xBuildStep(1)">Next ›</button>
+      <button class="xbtn" id="xbuild-play" onclick="xBuildPlay()">▶ Play</button>
+      <span id="xbuild-cap" style="flex-basis:100%;text-align:center;white-space:normal;max-width:640px;line-height:1.5"></span>
+    </div>
+    <div id="crystal-controls">
+      <div>
+        <div class="xcrtllbl">Rotation</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="range" class="xslider" id="x-rot-speed" min="0" max="100" value="40" oninput="xRotSpeed=this.value/800;document.getElementById('x-rot-val').textContent='×'+(this.value/40).toFixed(1)">
+          <span class="xval" id="x-rot-val">×1</span>
+        </div>
+      </div>
+      <div>
+        <div class="xcrtllbl">Size</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <input type="range" class="xslider" id="x-size" min="30" max="120" value="70" oninput="xCrystalSize=+this.value;document.getElementById('x-size-val').textContent=(this.value/70).toFixed(1)+'×';xGrowth=xGrowing?xGrowth:1">
+          <span class="xval" id="x-size-val">1×</span>
+        </div>
+      </div>
+      <div>
+        <div class="xcrtllbl">View</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="xbtn active" id="xbtn-3d" onclick="setXView('3d')">3D</button>
+          <button class="xbtn" id="xbtn-cross" onclick="setXView('cross')">Section</button>
+          <button class="xbtn" id="xbtn-growth" onclick="setXView('growth')">Growth</button>
+          <button class="xbtn" id="xbtn-lattice" onclick="setXView('lattice')">Lattice</button>
+          <button class="xbtn" id="xbtn-build" onclick="setXView('build')">Build</button>
+          <button class="xbtn" id="xbtn-uv" onclick="setXView('uv')" style="background:#1a0030;color:#cc88ff;border-color:#8800cc">UV 🔆</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;margin-left:auto">
+        <button class="xbtn" id="xbtn-reset" onclick="xResetView()" title="Reset rotation, tilt and zoom (R)">⟳ Reset</button>
+        <button class="xbtn" id="xbtn-compare" onclick="xStartCompare()" title="Compare two crystals">⇆ Compare</button>
+        <button class="xbtn" id="xbtn-addlab" onclick="xAddToLab()" style="background:#7050b8;color:#fff;border-color:#7050b8">+ Lab</button>
+      </div>
+    </div>
+  </div>
+  <div id="crystal-right">
+    <div class="xph"><span>Mineral Data</span><small id="x-right-sub"></small></div>
+    <div id="crystal-info"><div class="xi-empty"><span style="font-size:44px;opacity:.2">💎</span>Select a crystal to explore</div></div>
+  </div>
+</div>
+  <div id="mol3d">
+  <div class="ph"><span>Molecule 3D Viewer</span>
+    <div style="display:flex;gap:4px;margin-left:auto;">
+      <button id="mol3d-screenshot" style="padding:3px 10px;background:#333;border:1px solid #555;border-radius:var(--r);color:#ccc;font-size:9px;cursor:pointer;">📷</button>
+      <button id="mol3d-reset" style="padding:3px 10px;background:var(--accent);border:none;border-radius:var(--r);color:white;font-size:9px;cursor:pointer;">⟳ Reset</button>
+    </div>
+  </div>
+  <div id="mol3d-controls" style="padding:8px 12px;background:linear-gradient(135deg, #2a2a3d 0%, #1a1a2e 100%);border-bottom:2px solid var(--accent);display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <!-- 260921-g5r: molecule chooser moved to the #mol3d-left sidebar -->
+    <div style="display:flex;align-items:center;gap:3px;background:rgba(255,255,255,0.04);border-radius:6px;padding:2px 3px;">
+      <button class="mol3d-mode-btn active" data-mode="ball-stick" style="padding:3px 8px;border:none;border-radius:4px;font-size:9px;cursor:pointer;background:var(--accent);color:#fff;">Ball+Stick</button>
+      <button class="mol3d-mode-btn" data-mode="space-fill" style="padding:3px 8px;border:none;border-radius:4px;font-size:9px;cursor:pointer;background:transparent;color:#999;">Space Fill</button>
+      <button class="mol3d-mode-btn" data-mode="wireframe" style="padding:3px 8px;border:none;border-radius:4px;font-size:9px;cursor:pointer;background:transparent;color:#999;">Wireframe</button>
+    </div>
+    <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+      <input type="checkbox" id="mol3d-auto-rotate" checked style="accent-color:var(--accent);">
+      <span style="font-size:9px;color:#aaa;">Spin</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+      <input type="checkbox" id="mol3d-show-labels" checked style="accent-color:var(--accent);">
+      <span style="font-size:9px;color:#aaa;">Labels</span>
+    </label>
+    <label style="display:flex;align-items:center;gap:3px;background:rgba(255,255,255,0.04);border-radius:6px;padding:2px 6px;cursor:pointer;">
+      <input type="checkbox" id="mol3d-measure" style="accent-color:var(--accent);">
+      <span style="font-size:9px;color:#aaa;">📏 Measure</span>
+    </label>
+    <div style="display:flex;align-items:center;gap:5px;">
+      <span style="font-size:9px;color:#888;">Zoom</span>
+      <input type="range" id="mol3d-zoom" min="2" max="25" value="5" style="width:70px;accent-color:var(--accent);">
+    </div>
+    <div id="mol3d-info" style="margin-left:auto;font-size:9px;color:#555;">Drag rotate · Scroll zoom · Click atom</div>
+  </div>
+  <div id="mol3d-body">
+    <div id="mol3d-left">
+      <div class="ml-hdr">
+        <span class="ml-hdr-t">Molecules</span>
+        <span class="ml-count" id="mol3d-count">—</span>
+      </div>
+      <div class="ml-search"><input id="mol3d-search" type="text" placeholder="🔍 Search name or formula…" autocomplete="off"></div>
+      <div id="mol3d-list"></div>
+      <select id="mol3d-select" style="display:none"><!-- 260921-g5r: hidden state holder — keeps the change-handler pipeline and openMol3D wiring --></select>
+    </div>
+    <div id="mol3d-viewer" style="flex:1;min-width:0;height:100%;background:radial-gradient(ellipse at center, #1a1a2e 0%, #0d0d15 100%);position:relative;">
+    <div id="mol3d-fallback" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#666;font-size:14px;text-align:center;">
+      <div style="font-size:24px;margin-bottom:10px;">🧪</div>
+      <div>Click "Molecule 3D" tab to initialize</div>
+      <button onclick="mol3dBuilt=false;initMol3DViewer();" style="margin-top:15px;padding:8px 16px;background:#444;color:#fff;border:none;border-radius:4px;cursor:pointer;">Force Init</button>
+    </div>
+    <div id="mol3d-loading" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#666;font-size:14px;display:none;">Loading...</div>
+    <div id="mol3d-nameplate" style="display:none;position:absolute;top:10px;left:10px;z-index:10;background:rgba(13,13,21,0.9);padding:8px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.08);pointer-events:none;backdrop-filter:blur(8px);">
+      <div id="mol3d-nameplate-title" style="font-size:14px;font-weight:700;color:#fff;font-family:var(--ui);"></div>
+      <div id="mol3d-nameplate-formula" style="font-size:11px;color:#ccc;margin-top:2px;font-family:var(--mono);"></div>
+      <div id="mol3d-nameplate-detail" style="font-size:9px;color:#888;margin-top:3px;"></div>
+    </div>
+    <div id="mol3d-atom-tooltip" style="display:none;position:absolute;z-index:20;background:rgba(20,20,35,0.95);padding:8px 12px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);pointer-events:none;backdrop-filter:blur(10px);min-width:160px;">
+      <div id="mol3d-tip-symbol" style="font-size:20px;font-weight:800;font-family:var(--mono);"></div>
+      <div id="mol3d-tip-name" style="font-size:10px;color:#bbb;margin-top:2px;"></div>
+      <div id="mol3d-tip-mass" style="font-size:9px;color:#888;margin-top:1px;"></div>
+      <div id="mol3d-tip-Z" style="font-size:9px;color:#888;margin-top:2px;"></div>
+      <div id="mol3d-tip-en" style="font-size:9px;color:#888;"></div>
+      <div id="mol3d-tip-config" style="font-size:9px;color:#888;"></div>
+      <div id="mol3d-tip-period-group" style="font-size:9px;color:#888;"></div>
+    </div>
+    <div id="mol3d-sidebar" style="position:absolute;top:0;right:0;bottom:0;width:220px;background:rgba(18,18,30,0.94);border-left:1px solid rgba(255,255,255,0.06);overflow-y:auto;padding:10px 12px;pointer-events:auto;backdrop-filter:blur(10px);">
+      <div class="ms-hdr">Elements</div>
+      <div id="mol3d-elements-list"></div>
+      <div class="ms-divider"></div>
+      <div class="ms-hdr">Properties</div>
+      <div class="ms-row"><span class="ms-label">Formula</span><span id="mol3d-sb-formula" class="ms-value"></span></div>
+      <div class="ms-row"><span class="ms-label">Mol. Weight</span><span id="mol3d-sb-mw" class="ms-value"></span></div>
+      <div class="ms-row"><span class="ms-label">Atoms</span><span id="mol3d-sb-atoms" class="ms-value"></span></div>
+      <div class="ms-row"><span class="ms-label">Bonds</span><span id="mol3d-sb-bonds" class="ms-value"></span></div>
+      <div class="ms-row"><span class="ms-label">Bond Types</span><span id="mol3d-sb-bondtypes" class="ms-value"></span></div>
+      <div class="ms-row"><span class="ms-label">Geometry</span><span id="mol3d-sb-geometry" class="ms-value"></span></div>
+      <div id="mol3d-sb-info-rows"></div>
+      <div class="ms-divider"></div>
+      <div class="ms-hdr">Lab Chemicals <small class="ms-hint">tap → beaker</small></div>
+      <div id="mol3d-related-chems"></div>
+    </div>
+    </div>
+  </div>
+</div>
+<!-- ══════════════════ DISTILLATION LAB ══════════════════ -->
+<script src="js/lab-engine.js"></script>
+
+<!-- ─── GUIDE PAGE ──────────────────────────────────────────── -->
+<div id="guide">
+<div id="guide-inner">
+
+  <!-- HERO -->
+  <div class="g-hero">
+    <h1>⚗ Click Career Chemistry Lab — Guide</h1>
+    <p>Explore chemistry concepts through simulations: mix reagents, investigate spectra and nuclear physics, explore crystals and measure simulated enthalpy changes.</p>
+    <div style="margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;">
+      <button type="button" class="g-quick-link" onclick="switchTab('lab')">🔬 Go to Lab</button>
+      <button type="button" class="g-quick-link" onclick="switchTab('pt')">⚛ Periodic Table</button>
+      <button type="button" class="g-quick-link" onclick="switchTab('burn')">🔥 Burn Room</button>
+      <button type="button" class="g-quick-link" onclick="switchTab('rad')">☢ Rad Lab</button>
+      <button type="button" class="g-quick-link" onclick="switchTab('crystal')">💎 Crystal Lab</button>
+      <button type="button" class="g-quick-link" onclick="switchTab('mol3d')">🧪 Molecule 3D</button>
+      <button type="button" class="g-quick-link" onclick="switchTab('pyro')">🎆 Pyro Lab</button>
+      <button type="button" class="g-quick-link" onclick="switchTab('calo')">🌡 Calorimetry</button>
+    </div>
+  </div>
+
+  <!-- QUICK START -->
+  <div class="g-section">
+    <h2><span class="g-icon">🚀</span> Quick Start</h2>
+    <div class="g-divider"></div>
+    <div class="g-steps">
+      <div class="g-step"><div class="g-step-num">1</div><div class="g-step-body"><strong>Pick a reagent from the left panel</strong><span>Click any chemical — it drops into a beaker slot at the bottom. You can hold up to 4 reagents at once.</span></div></div>
+      <div class="g-step"><div class="g-step-num">2</div><div class="g-step-body"><strong>Add a second reagent</strong><span>The lab automatically detects known reaction pairs the moment you add the second chemical. Watch the beaker!</span></div></div>
+      <div class="g-step"><div class="g-step-num">3</div><div class="g-step-body"><strong>Use the Flame slider for heat reactions</strong><span>Drag the FLAME slider in the bottom bar to apply heat. Some reactions only trigger above a temperature threshold — Gallium melts at just 29.76°C.</span></div></div>
+      <div class="g-step"><div class="g-step-num">4</div><div class="g-step-body"><strong>Read the popup and log</strong><span>Each reaction shows its name, illustrative equation, description, and chemistry concept. The LOG tab on the right records everything in your session.</span></div></div>
+      <div class="g-step"><div class="g-step-num">5</div><div class="g-step-body"><strong>Check the LEARN tab for concepts</strong><span>After discovering a reaction type, a concept card unlocks in the LEARN tab — explaining the underlying chemistry, real-world applications, and a follow-up experiment to try.</span></div></div>
+      <div class="g-step"><div class="g-step-num">6</div><div class="g-step-body"><strong>Press Reset to start fresh</strong><span>Hit ↺ RESET at any time. Produced reagents, pinned favourites, discoveries, achievements, and challenge progress now save locally on this device.</span></div></div>
+    </div>
+  </div>
+
+  <!-- LAB MODULES -->
+  <div class="g-section">
+    <h2><span class="g-icon">🏛️</span> Lab Modules</h2>
+    <div class="g-divider"></div>
+    <p style="font-size:12px;line-height:1.6;color:var(--txt2);margin-bottom:12px"><strong>How to learn:</strong> predict an outcome, change one variable, record the result, then explain any difference from your prediction. The main lab uses scripted reaction outcomes, not a quantitative equilibrium or safety model. All modules simplify real conditions; use trusted reference data and teacher supervision for real experiments.</p>
+    <div class="g-cards">
+      <div class="g-card">
+        <h3>🔬 Chemistry Lab</h3>
+        <p id="guide-main-lab-copy">The main lab. Mix up to 4 reagents and observe simulated reactions.</p>
+        <p><strong>Investigate:</strong> How does changing the dose affect your prediction? Reference pH values are illustrative; the app cannot calculate mixture pH from the available data. A lower pH does not by itself mean a stronger acid.</p>
+      </div>
+      <div class="g-card">
+        <h3>⚛ Periodic Table</h3>
+        <p>Full 118-element interactive table. Click any element for atomic data, electron config, oxidation states, melting/boiling points, and electronegativity. Elements you add to the beaker glow blue. Compare two elements side-by-side. Filter by category.</p>
+        <p><strong>Investigate:</strong> Compare two elements in the same group: how do their electron configurations and properties relate?</p>
+      </div>
+      <div class="g-card">
+        <h3>🔥 Burn Room</h3>
+        <p>Flame emission spectroscopy. Select a chemical and explore its characteristic emission spectrum. Spectral lines help astronomers identify elements in distant stars.</p>
+        <p><strong>Investigate:</strong> Compare sodium and strontium lines. The display is illustrative; real flame spectra depend on temperature and instrument conditions.</p>
+      </div>
+      <div class="g-card">
+        <h3>☢ Radiation Lab</h3>
+        <p>Nuclear physics simulator with decay curves, shielding, fission, reactor and other modes. The mode guide explains each experiment and its model.</p>
+        <p><strong>Investigate:</strong> Compare shielding materials and distance for one source. The dose model is simplified and must not be used for real radiation protection.</p>
+      </div>
+      <div class="g-card">
+        <h3>💎 Crystal Lab</h3>
+        <p>Explore minerals in 3D across the seven crystal systems. Rhombohedral lattices belong to the trigonal system. Rotate, zoom, toggle UV fluorescence, and compare two crystals.</p>
+        <p><strong>Investigate:</strong> Compare cell angles and symmetry for cubic and monoclinic examples; crystal habit is not the same as the unit cell.</p>
+      </div>
+      <div class="g-card">
+        <h3>🧪 Molecule 3D Viewer</h3>
+        <p>Interactive 3D molecular models rendered with WebGL. Rotate, zoom and switch between ball-and-stick, space-fill and wireframe modes. Inspect bond lengths, angles, geometry and physical property cards.</p>
+        <p><strong>Investigate:</strong> Compare the shapes of water and carbon dioxide. Some large compounds are represented by labelled fragments rather than complete structures.</p>
+      </div>
+      <div class="g-card">
+        <h3>🎆 Pyro Lab</h3>
+        <p>Explore a stylised pyrotechnics simulator with oxidisers, fuels and colour producers. Effects and colours are illustrative and depend on real-world conditions.</p>
+        <p><strong>Investigate:</strong> Compare the roles of fuel and oxidiser and identify the colour-producing element. Never prepare pyrotechnic mixtures from this simulation.</p>
+      </div>
+      <div class="g-card">
+        <h3>🌡️ Calorimetry Lab</h3>
+        <p>Model coffee-cup and bomb calorimetry, specific heat capacity and Hess's law. Read simulated temperatures, extrapolate the cooling curve and work through q = mcΔT. The notebook includes methods, reference values and questions.</p>
+        <p><strong>Investigate:</strong> Repeat a run with different insulation. How do heat loss and thermometer resolution affect the result?</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- REACTION TYPES -->
+  <div class="g-section">
+    <h2><span class="g-icon">⚗️</span> Reaction Types</h2>
+    <div class="g-divider"></div>
+    <div class="g-rxn-types">
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#60a8e0"></div><div><strong>Mixing</strong><span>Ions dissolve and coexist — no precipitate or gas</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#8888ff"></div><div><strong>Precipitate</strong><span>Insoluble solid drops out of solution</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#44ccaa"></div><div><strong>Gas Evolution</strong><span>H₂, CO₂, O₂, NH₃, or other gases produced</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#ff8844"></div><div><strong>Colour Change</strong><span>Oxidation state, complex ion, or indicator shift</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#cc44ff"></div><div><strong>Luminescence</strong><span>Chemiluminescence — light without heat</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#ff4422"></div><div><strong>Explosion</strong><span>Violent exothermic — stand back!</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#ff8800"></div><div><strong>Thermite</strong><span>Aluminothermic reduction at 2500°C</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#aaaaaa"></div><div><strong>Smoke</strong><span>Aerosol or solid micro-particle formation</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#ffaa22"></div><div><strong>Clock Reaction</strong><span>Sudden colour flip after a timed delay</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#ff66aa"></div><div><strong>Oscillating</strong><span>Cycles between two states continuously</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#88ddff"></div><div><strong>Crystallisation</strong><span>Ordered lattice grows from solution</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#ddddaa"></div><div><strong>Silver Mirror</strong><span>Tollens' test — Ag⁺ reduced to Ag⁰</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#44aa22"></div><div><strong>Volcano</strong><span>Solid-state redox with gas puffing</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#b8ccd8"></div><div><strong>Melting</strong><span>Phase transition — e.g. Gallium at 29.76°C</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#ccee44"></div><div><strong>Foam</strong><span>Rapid gas trapped in viscous liquid</span></div></div>
+      <div class="g-rxn-type"><div class="g-rxn-dot" style="background:#44ee88"></div><div><strong>Polymers</strong><span>Slime, nylon, silica gel formation</span></div></div>
+    </div>
+  </div>
+
+  <!-- HAZARD LEVELS -->
+  <div class="g-section">
+    <h2><span class="g-icon">⚠️</span> Hazard Levels</h2>
+    <div class="g-divider"></div>
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <div class="g-haz-row" style="background:#e8f8ee;border-radius:var(--r);border:1px solid #88cc99;"><span style="font-size:14px;margin-right:6px;">✓</span><strong style="font-size:11px;color:#1a4a2a;min-width:80px;">Safe</strong><span style="font-size:11px;color:#2a3a2a;">Low simulated hazard, not a real-world safety assessment. Follow your teacher's risk assessment.</span></div>
+      <div class="g-haz-row" style="background:#fefbe8;border-radius:var(--r);border:1px solid #ccaa44;"><span style="font-size:14px;margin-right:6px;">⚠</span><strong style="font-size:11px;color:#4a3a00;min-width:80px;">Low</strong><span style="font-size:11px;color:#3a3000;">Mild irritant or low toxicity. Standard lab precautions apply.</span></div>
+      <div class="g-haz-row" style="background:#fff0e8;border-radius:var(--r);border:1px solid #cc6633;"><span style="font-size:14px;margin-right:6px;">⚠</span><strong style="font-size:11px;color:#4a1a00;min-width:80px;">Moderate</strong><span style="font-size:11px;color:#3a1a00;">Corrosive, toxic, or flammable. Requires PPE and fume cupboard.</span></div>
+      <div class="g-haz-row" style="background:#ffe8e8;border-radius:var(--r);border:1px solid #cc2222;"><span style="font-size:14px;margin-right:6px;">⚠</span><strong style="font-size:11px;color:#4a0000;min-width:80px;">High</strong><span style="font-size:11px;color:#3a0000;">Highly toxic, explosive, or strongly oxidising. Simulation only; do not infer that a real demonstration is safe.</span></div>
+      <div class="g-haz-row" style="background:#f0e8f8;border-radius:var(--r);border:1px solid #882288;"><span style="font-size:14px;margin-right:6px;">☠</span><strong style="font-size:11px;color:#3a003a;min-width:80px;">Extreme</strong><span style="font-size:11px;color:#2a002a;">Nuclear, explosive, or acutely lethal. Simulated only — never attempted in a real lab.</span></div>
+    </div>
+  </div>
+
+  <!-- TIPS & TRICKS -->
+  <div class="g-section">
+    <h2><span class="g-icon">💡</span> Tips &amp; Tricks</h2>
+    <div class="g-divider"></div>
+    <div class="g-tip-list">
+      <div class="g-tip"><div class="g-tip-icon">🔍</div><p><strong>Follow the hint bar</strong> — when a 💡 hint appears at the bottom of the beaker, it is telling you something specific: what the reagent in your beaker does, or exactly which partner to add next to discover a new reaction.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">🌑</div><p><strong>Switch to Dark Mode</strong> for glowing reactions. Chemiluminescence (luminol, KMnO₄ combinations), UV fluorescence from uranyl glass and quinine, and Cherenkov radiation are all dramatically more visible in the dark lab.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">💧</div><p><strong>Collect and test gas</strong> — when a bubble reaction is running, the inverted tube on the left fills with gas. Once it's full, an <em>Ignite</em> button appears if the gas is H₂ — press it for the squeaky pop test.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">📌</div><p><strong>Pin your favourites</strong> — click the ★ star on any reagent row to pin it to the top of the list. Useful when building long reaction chains with produced reagents.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">💾</div><p><strong>Your progress is saved locally</strong> — discoveries, achievements, produced reagents, pinned reagents, daily challenge completion, and dark/UV preferences now come back after a reload on the same browser.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">🖱️</div><p><strong>Click the Periodic Table poster</strong> in the lab background to jump straight to the PT tab. Elements you currently have in the beaker will be highlighted blue on the table.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">⛓️</div><p><strong>Chain reactions</strong> — some products unlock new reagents. After a reaction fires, unlocked products appear with a ⚗ tag in your reagent list. Use them as starting materials for further reactions.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">🌡️</div><p><strong>Heat unlocks reactions</strong> — some reactions only trigger above a threshold temperature. Gallium melts at 29.76°C (just turning the flame on briefly is enough). The magnesium combustion illustration triggers at 650°C at high heat power.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">📄</div><p><strong>Export your notebook</strong> — click <em>📄 Export</em> in the header to download a PDF of every reaction you have discovered, complete with equations, hazard levels, and chemistry concept cards for each type.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">☢</div><p><strong>Radiation Lab modes</strong> — each mode in the Rad Lab is a separate simulation. Live Decay lets you watch 500 atoms decay in real time; use the speed buttons (×1 to ×10k) to compress millions of years into seconds.</p></div>
+      <div class="g-tip"><div class="g-tip-icon">💎</div><p><strong>Crystal Lab UV fluorescence</strong> — some minerals (Scheelite, Celestite, Barite, Dolomite, Ruby) glow under UV. Press the 🔦 UV button in the Crystal Lab controls to see fluorescence colours.</p></div>
+    </div>
+  </div>
+
+  <!-- CURRICULUM TOPICS -->
+  <div class="g-section">
+    <h2><span class="g-icon">📚</span> Curriculum Topics Covered</h2>
+    <div class="g-divider"></div>
+    <div class="g-cards">
+      <div class="g-card"><h3>🧪 Acids &amp; Bases</h3><p>Neutralisation, amphoteric metals (Al, Si, Ga, Zn), buffer chemistry, pH indicators, carbonate reactions, strong vs weak acids, Ka and pKa concepts.</p></div>
+      <div class="g-card"><h3>⬇️ Precipitation</h3><p>Solubility product Ksp, halide identification (AgNO₃ test), sulfate identification (BaCl₂ test), transition metal hydroxide precipitates, qualitative analysis.</p></div>
+      <div class="g-card"><h3>🔁 Redox Chemistry</h3><p>Electrode potentials, reactivity series, permanganate titrations, oxidation state changes in transition metals, dichromate reactions, thermite.</p></div>
+      <div class="g-card"><h3>⚗ Organic Chemistry</h3><p>Esterification, saponification, Tollens' test (silver mirror), luminol chemiluminescence, nylon polymerisation, oxalic acid reactions.</p></div>
+      <div class="g-card"><h3>⚛ Atomic Structure</h3><p>Electron configuration, orbital diagrams, ionisation energies, atomic radii, periodic trends, emission spectroscopy line spectra.</p></div>
+      <div class="g-card"><h3>☢ Nuclear Chemistry</h3><p>Alpha/beta/gamma decay, half-life, activity, fission chain reactions, Compton scattering, cosmic ray showers, radiation dose, neutron activation.</p></div>
+      <div class="g-card"><h3>💎 Crystallography</h3><p>7 crystal systems, Mohs hardness, specific gravity, cleavage planes, UV fluorescence, mineral identification, polymorphism.</p></div>
+      <div class="g-card"><h3>⚗ Physical Chemistry</h3><p>Reaction kinetics (clock reactions, rate laws), chemical equilibrium (Le Chatelier), enthalpy, phase transitions, colligative properties.</p></div>
+    </div>
+  </div>
+
+  <!-- KEYBOARD SHORTCUTS -->
+  <div class="g-section">
+    <h2><span class="g-icon">⌨️</span> Quick Reference</h2>
+    <div class="g-divider"></div>
+    <div class="g-kbd-grid">
+      <div class="g-kbd-row"><span class="g-kbd">Click reagent</span><span>Add to beaker</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">★ Pin</span><span>Keep reagent at top</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">↺ Reset</span><span>Clear beaker</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">FLAME slider</span><span>Apply heat</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">▶ Replay</span><span>Re-run reaction animation</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">🌑 Dark</span><span>Toggle dark lab mode</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">🔦 UV</span><span>Toggle UV lamp (dark mode)</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">👁️ A11y</span><span>Toggle colorblind accessibility</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">🔊 / 🔇</span><span>Toggle sounds</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">📄 Export</span><span>Download notebook PDF</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">🌡 Calorimetry</span><span>Measure ΔH · q = mcΔT</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">☕ Support</span><span>Buy me a coffee</span></div>
+      <div class="g-kbd-row"><span class="g-kbd" id="guide-version-kbd">v2.35 badge</span><span>View changelog</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">PT poster</span><span>Click to open Periodic Table</span></div>
+      <div class="g-kbd-row"><span class="g-kbd">Ignite button</span><span>Test collected H₂ gas</span></div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div style="text-align:center;padding:24px 0 8px;border-top:1px solid var(--bdr);">
+    <p style="font-size:11px;color:#6b4f30;font-family:var(--mono);" id="guide-footer-version">Click Career — Virtual Chemistry Lab · Built for chemistry education</p>
+    <div style="margin-top:10px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;">
+      <a href="upi://pay?pa=9534884312@ybl&amp;pn=Click%20Career&amp;cu=INR" style="display:inline-flex;align-items:center;gap:6px;background:#FFDD00;color:#000;font-family:var(--mono,monospace);font-weight:700;font-size:12px;padding:8px 14px;border-radius:8px;border:1.5px solid #000;text-decoration:none;">☕ Support Click Career · UPI: 9534884312@ybl</a>
+    </div>
+    <p style="margin-top:8px;font-size:11px;font-family:var(--mono);"><span>UPI ID: <strong>9534884312@ybl</strong></span></p>
+  </div>
+
+</div>
+</div>
+
+
+<!-- ─── PYROTECHNICS LAB ──────────────────────────────────── -->
+<div id="pyro">
+  <!-- LEFT: ingredient list -->
+  <div id="pyro-left">
+    <div class="pyph"><span>Ingredients</span><small>click to add</small></div>
+    <div id="pyro-ing-list"></div>
+    <div id="pyro-hazard-strip">⚠ Simulation only — never mix real pyrotechnics without expertise</div>
+  </div>
+
+  <!-- MIDDLE: canvas + bottom slot bar -->
+  <div id="pyro-mid">
+    <div id="pyro-canvas-wrap">
+      <canvas id="pyro-cv"></canvas>
+    </div>
+    <!-- Bottom action bar -->
+    <div id="pyro-bottom">
+      <div id="pyro-slot-bar"></div>
+      <div id="pyro-match-bar">
+        <div>
+          <div id="pyro-match-name" style="color:#5a4830;">Add ingredients below ↓</div>
+          <div id="pyro-match-sub"></div>
+        </div>
+      </div>
+      <button class="py-clear-btn" onclick="pyroClear()">↺ Clear</button>
+      <button class="py-launch-btn" id="pyro-launch-btn" onclick="pyroLaunch()" disabled>🎆 LAUNCH</button>
+    </div>
+  </div>
+
+  <!-- RIGHT: recipe guide + ingredient info + log -->
+  <div id="pyro-right">
+    <div class="pyph"><span>Recipes</span><small>match ingredients to unlock</small></div>
+    <div id="pyro-recipe-panel"></div>
+    <div class="pyph" style="border-top:1px solid #221e38;border-bottom:1px solid #221e38;flex-shrink:0;"><span>Launch Log</span></div>
+    <div id="pyro-log-wrap"><div id="pyro-log" style="padding:4px 6px;"></div></div>
+  </div>
+</div>
+
+<!-- ─── CALORIMETRY LAB ──────────────────────────────────── -->
+<div id="calo">
+  <!-- LEFT: experiment picker + setup -->
+  <div id="calo-left">
+    <div class="ph cal"><span>Experiments</span><small>pick one</small></div>
+    <div id="calo-exp-list"></div>
+    <div class="ph cal" style="border-top:1px solid var(--bdr);"><span>Setup</span><small id="calo-cfg-note"></small></div>
+    <div id="calo-cfg"></div>
+  </div>
+  <!-- MIDDLE: apparatus + graph + control bar -->
+  <div id="calo-mid">
+    <div id="calo-canvases">
+      <div id="calo-app-wrap"><canvas id="calo-cv"></canvas></div>
+      <div id="calo-graph-wrap"><canvas id="calo-graph"></canvas></div>
+    </div>
+    <div id="calo-bar">
+      <button class="cal-btn run" id="calo-run" onclick="caloRun()">▶ Run experiment</button>
+      <button class="cal-btn rep" id="calo-repeat" onclick="caloRepeat()">＋ Repeat run</button>
+      <button class="cal-btn" id="calo-reset" onclick="caloResetRun()">↺ Reset</button>
+      <div class="cal-speed">
+        <label>Sim speed</label>
+        <select id="calo-speed" onchange="caloSetSpeed()">
+          <option value="8">×8</option>
+          <option value="16" selected>×16</option>
+          <option value="32">×32</option>
+        </select>
+      </div>
+      <div class="cal-reads">
+        <div class="cal-read"><div class="calr-l">Thermometer</div><div class="calr-v" id="calo-temp">—</div></div>
+        <div class="cal-read"><div class="calr-l">ΔT</div><div class="calr-v" id="calo-dt">—</div></div>
+        <div class="cal-read"><div class="calr-l">Clock</div><div class="calr-v" id="calo-clock">—</div></div>
+      </div>
+      <div id="calo-status">Pick an experiment on the left, then press ▶ Run.</div>
+    </div>
+  </div>
+  <!-- RIGHT: lab notebook -->
+  <div id="calo-right">
+    <div class="ph cal"><span>Lab Notebook</span><small id="calo-note-hint">readings appear as you record</small></div>
+    <div id="calo-report"></div>
+  </div>
+</div>
+
+</body></html>
