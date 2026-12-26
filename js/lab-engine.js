@@ -3389,14 +3389,16 @@ function checkHeatRxn(){
   if(contents.includes('H2O2')&&temp>55)
     fire({n:'Thermal H₂O₂ Decomposition',e:'🌡️',eq:'2H₂O₂→[Δ] 2H₂O + O₂↑',desc:'Heat decomposes hydrogen peroxide into water and oxygen.',ty:'bubble',col:'#a0e0a0',pH:6.5,prods:[],ids:[...contents]});
   else if(contents.includes('Mg')&&temp>=200&&heatPwr>20){
-    fire({n:'Magnesium Combustion',e:'✨',eq:'2Mg + O₂ →[Δ] 2MgO (blinding white)',desc:'Mg ignites with a blinding white flash, forming white MgO ash.',ty:'explode',col:'#ffffff',pH:null,prods:['MgO'],ids:[...contents]});
-    const teq=document.getElementById('table-eq');
-    if(teq){
-      document.getElementById('teq-title').textContent='Magnesium Combustion';
-      document.getElementById('teq-formula').textContent='2Mg + O₂ →[Δ] 2MgO';
-      document.getElementById('teq-desc').textContent='Blinding white flash! White powder of Magnesium Oxide (MgO) formed.';
-      teq.style.display='block';
+    if(!window._mgFlashing){
+      window._mgFlashing=true;
+      const host=document.getElementById('scene')||document.body;
+      const fl=document.createElement('div');
+      fl.style.cssText='position:absolute;inset:0;background:radial-gradient(circle,#ffffff 0%,#fef9c3 45%,rgba(255,255,255,0) 80%);z-index:99;pointer-events:none;opacity:0.95;';
+      host.appendChild(fl);
+      fl.animate([{opacity:0.98},{opacity:0.85,offset:0.25},{opacity:0}],{duration:1100,easing:'ease-out',fill:'forwards'});
+      setTimeout(()=>{ fl.remove(); window._mgFlashing=false; },1150);
     }
+    fire({n:'Magnesium Combustion',e:'✨',eq:'2Mg + O₂ →[Δ] 2MgO (blinding white)',desc:'Mg ignites around 650°C with blinding white light, forming white MgO ash.',ty:'explode',col:'#ffffff',pH:null,prods:['MgO'],ids:[...contents]});
   }
   else if(contents.includes('CuOH2')&&temp>80)
     fire({n:'Cu(OH)₂ Thermal Decomposition',e:'🔴',eq:'Cu(OH)₂→[Δ] CuO + H₂O',desc:'Blue precipitate turns black CuO on heating above 80°C.',ty:'color_change',col:'#181810',pH:null,prods:['CuO'],ids:[...contents]});
@@ -3545,9 +3547,9 @@ function fire(r){
     spawnP('smoke','#333333',22,bx,by-15);spawnP('smoke','#555544',16,bx,by-5);spawnP('smoke','#7a7860',10,bx,by+5);
     for(let i=0;i<12;i++)setTimeout(()=>spawnP('wisp','#888877',2,bx+(Math.random()-.5)*50,byt-Math.random()*25),i*55);
     for(let i=0;i<8;i++){const ang=-(0.2+Math.random()*1.0)*Math.PI;setTimeout(()=>{spawnP('drop',r.col,4,bx+Math.cos(ang)*25,by);spawnP('foam',r.col,3,bx+Math.cos(ang)*20,by);},i*35);}
-    // Anime.js screen shake on #scene (never transform body — fixes white blank compositor bug on mobile!)
+    // Anime.js screen shake effect
     anime({
-      targets: '#scene',
+      targets: 'body',
       translateX: [
         {value: -15, duration: 50},
         {value: 15, duration: 50},
@@ -17641,6 +17643,12 @@ function initMol3DViewer(){
         moleculeSelect.value = initKey || 'water';
       }
       let mol3dExpanded = false;
+      window._collapseMol3D = function(){
+        mol3dExpanded = false;
+        const s = document.getElementById('mol3d-search');
+        if (s) s.value = '';
+        renderMol3DList('');
+      };
       const renderMol3DList = function(q){ // 260921-g5r: left-sidebar molecule list (accordion when empty)
         if (!mol3dListEl) return;
         q = (q || '').toLowerCase().trim();

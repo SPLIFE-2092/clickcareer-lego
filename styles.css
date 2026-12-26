@@ -1975,3 +1975,7 @@ label:has(#mol3d-measure),
 div:has(> #mol3d-zoom) {
   display: none !important;
 }
+
+#lab #class-rxn-bar { order: 2 !important; width: 100% !important; }
+#lab #lp { order: 3 !important; }
+#lab #rp { order: 4 !important; }
