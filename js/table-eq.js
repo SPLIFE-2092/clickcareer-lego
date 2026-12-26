@@ -207,7 +207,17 @@ document.addEventListener('click', function(e){
       </div>
     `;
     hdr.querySelectorAll('button[data-mode]').forEach(b=>{
-      b.onclick = ()=>{ mode = b.dataset.mode; mount(); };
+      b.onclick = ()=>{
+        mode = b.dataset.mode;
+        if(mode === 'try'){
+          if(typeof resetLab === 'function') resetLab();
+          const teq = document.getElementById('table-eq');
+          if(teq) teq.style.display = 'none';
+          activeChallenge = null;
+          renderBanner(false);
+        }
+        mount();
+      };
     });
     wrap.appendChild(hdr);
 
