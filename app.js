@@ -100,11 +100,136 @@
     if (navigator.vibrate) navigator.vibrate(ms);
   }
 
-  function updateStepUI() {
+  // Lightweight Web Audio API sound effects (0 KB download)
+  let audioCtx = null;
+  function playTone(type) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      if (type === "chime") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      } else if (type === "pop") {
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.06);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      } else if (type === "spark") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.25);
+        gain.gain.setValueAtTime(0.04, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+    } catch (_) {}
+  }
+
+  function spawnParticles(cx, cy, color, count, mode) {
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement("div");
+      p.className = "particle";
+      const size = mode === "bubble" ? 5 + Math.random() * 5 : 4 + Math.random() * 5;
+      p.style.width = `${size}px`;
+      p.style.height = `${size}px`;
+      p.style.left = `${cx}px`;
+      p.style.top = `${cy}px`;
+      p.style.background = mode === "bubble" ? "rgba(255,255,255,0.85)" : color;
+      if (mode === "bubble") p.style.border = "1.5px solid #0284c7";
+      board.appendChild(p);
+
+      const dx = (Math.random() - 0.5) * (mode === "spark" ? 130 : 70);
+      const dy =
+        mode === "rise" || mode === "bubble"
+          ? -(40 + Math.random() * 80)
+          : mode === "fall"
+          ? 40 + Math.random() * 75
+          : (Math.random() - 0.5) * 110;
+      const dur = 550 + Math.random() * 500;
+      p.animate(
+        [
+          { transform: "translate(0, 0) scale(1)", opacity: 1 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.3)`, opacity: 0 }
+        ],
+        { duration: dur, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "forwards" }
+      );
+      setTimeout(() => p.remove(), dur + 40);
+    }
+  }
+
+  function triggerBoardShake() {
+    board.classList.remove("shake");
+    void board.offsetWidth;
+    board.classList.add("shake");
+  }
+
+  function triggerStudentReact() {
+    studentEl.classList.remove("react");
+    void studentEl.offsetWidth;
+    studentEl.classList.add("react");
+  }
+
+  function centerOf(id) {
+    const it = items[id];
+    if (!it) return { x: 160, y: 180 };
+    return { x: it.x + 48, y: it.y + 42 };
+  }
+
+  // Keep mobile keyboard CLOSED unless student explicitly taps the Keyboard button
+  searchInput.setAttribute("inputmode", "none");
+  const kbdBtn = document.createElement("button");
+  kbdBtn.type = "button";
+  kbdBtn.className = "kbd-btn";
+  kbdBtn.textContent = "⌨ Type";
+  kbdBtn.setAttribute("aria-label", "Open keyboard to type");
+  searchInput.parentElement.appendChild(kbdBtn);
+  searchInput.style.paddingRight = "68px";
+
+  kbdBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isTyping = searchInput.getAttribute("inputmode") === "text";
+    if (isTyping) {
+      searchInput.setAttribute("inputmode", "none");
+      kbdBtn.classList.remove("active");
+      searchInput.blur();
+    } else {
+      searchInput.setAttribute("inputmode", "text");
+      kbdBtn.classList.add("active");
+      searchInput.focus();
+      renderSearch(searchInput.value);
+    }
+  });
+
+  function updateStepUI(delayResult = false) {
     if (state.done) {
-      stepPill.textContent = "Complete! Neeche Observation & Safety padho.";
+      stepPill.textContent = "Reaction complete! Observe carefully...";
       stepPill.classList.add("done");
-      resultCard.classList.add("show");
+      if (delayResult) {
+        // "Aankh pehle, shabd baad me" — let the student watch the reaction first
+        setTimeout(() => {
+          stepPill.textContent = "Complete! Neeche Observation & Safety padho.";
+          resultCard.classList.add("show");
+        }, 1100);
+      } else {
+        stepPill.textContent = "Complete! Neeche Observation & Safety padho.";
+        resultCard.classList.add("show");
+      }
       return;
     }
     stepPill.classList.remove("done");
@@ -281,9 +406,19 @@
             items["watch-glass"].el.querySelector(".obj-state").textContent = "MgO Ash";
           }
           vibrate(30);
+          playTone("spark");
+          triggerBoardShake();
+          triggerStudentReact();
+          const bPos = centerOf("burner");
+          spawnParticles(bPos.x, bPos.y - 12, "#fef08a", 20, "spark");
+          spawnParticles(bPos.x, bPos.y, "#ffffff", 16, "fall");
+          if (items["watch-glass"]) {
+            const wPos = centerOf("watch-glass");
+            spawnParticles(wPos.x, wPos.y - 18, "#f1f5f9", 14, "fall");
+          }
           showToast("Dazzling white flame! Safed MgO ash jama hua.");
         }
-        updateStepUI();
+        updateStepUI(true);
         return true;
       }
     }
@@ -308,8 +443,13 @@
         items["test-tube"].el.querySelector(".obj-art").innerHTML = objectsDB["test-tube"].svgYellow;
         items["test-tube"].el.querySelector(".obj-state").textContent = "Yellow PbI₂!";
         vibrate(30);
+        playTone("chime");
+        triggerStudentReact();
+        const tPos = centerOf("test-tube");
+        spawnParticles(tPos.x, tPos.y, "#facc15", 22, "fall");
+        spawnParticles(tPos.x, tPos.y - 10, "#eab308", 14, "fall");
         showToast("Chamakdaar peela precipitate ban gaya!");
-        updateStepUI();
+        updateStepUI(true);
         return true;
       }
     }
@@ -333,6 +473,10 @@
         items["conical-flask"].el.querySelector(".obj-art").innerHTML = objectsDB["conical-flask"].svgBubbles;
         items["conical-flask"].el.querySelector(".obj-state").textContent = "H₂ Bubbles ↑";
         vibrate(25);
+        playTone("pop");
+        triggerStudentReact();
+        const fPos = centerOf("conical-flask");
+        spawnParticles(fPos.x, fPos.y, "#bae6fd", 18, "bubble");
         showToast("H₂ gas ke bubbles nikal rahe hain! Ab flask tap karo.");
         updateStepUI();
         return true;
@@ -382,6 +526,12 @@
       if (!active) return;
       active = false;
       el.classList.remove("dragging");
+      if (moved) {
+        el.classList.remove("bounce");
+        void el.offsetWidth;
+        el.classList.add("bounce");
+        playTone("pop");
+      }
 
       if (!moved) {
         // Direct tap on Safety Goggles puts them straight on the student
@@ -401,9 +551,13 @@
           badge.textContent = "WARM ↑";
           art.appendChild(badge);
           vibrate(35);
+          playTone("chime");
+          triggerStudentReact();
+          const fPos = centerOf("conical-flask");
+          spawnParticles(fPos.x, fPos.y, "#f87171", 16, "rise");
           showToast("Flask garam hai! Exothermic reaction.");
           clearSelection();
-          updateStepUI();
+          updateStepUI(true);
           return;
         }
 
