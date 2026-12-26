@@ -282,9 +282,9 @@
       this.physics.add.collider(this.itemGroup, this.tableStatic);
       this.physics.add.collider(this.itemGroup, this.itemGroup);
 
-      // Fixed main apparatus on the bench
+      // Main apparatus on the bench (burner is now movable!)
       if (activityId === "activity-1-1") {
-        this.spawnItem("burner", true, true);
+        this.spawnItem("burner", true, false);
         this.spawnItem("safety-goggles", true);
       } else if (activityId === "activity-1-2") {
         this.spawnItem("test-tube", true, true);
@@ -674,22 +674,52 @@
     drawItemGraphic(id) {
       const g = this.add.graphics();
       if (id === "burner") {
-        g.fillStyle(0x475569, 1);
-        g.fillRoundedRect(-26, 20, 52, 12, 4);
+        // Real Bunsen burner matching reference photo
+        // Hexagonal tripod base
+        g.fillStyle(0x64748b, 1);
+        g.lineStyle(2, 0x1e293b, 1);
+        g.fillRoundedRect(-26, 20, 52, 9, 4);
+        g.strokeRoundedRect(-26, 20, 52, 9, 4);
+        g.fillStyle(0x334155, 1);
+        g.fillEllipse(0, 23, 28, 6);
+        // Tripod support legs
+        g.lineStyle(4, 0x94a3b8, 1);
+        g.lineBetween(-16, 21, -7, 10);
+        g.lineBetween(16, 21, 7, 10);
+        // Side gas inlet nozzle
         g.fillStyle(0x94a3b8, 1);
-        g.lineStyle(2, 0x334155, 1);
-        g.fillRect(-8, -16, 16, 38);
-        g.strokeRect(-8, -16, 16, 38);
-        // Physical toggle switch pill on base
+        g.lineStyle(1.5, 0x334155, 1);
+        g.fillRect(6, 10, 22, 6);
+        g.strokeRect(6, 10, 22, 6);
+        // Air collar ring
+        g.fillStyle(0x64748b, 1);
+        g.fillRect(-8, 2, 16, 10);
+        g.fillStyle(0x1e293b, 1);
+        g.fillRect(-5, 5, 10, 4);
+        // Vertical steel barrel
+        g.fillStyle(0xcbd5e1, 1);
+        g.lineStyle(1.5, 0x475569, 1);
+        g.fillRect(-6, -24, 12, 26);
+        g.strokeRect(-6, -24, 12, 26);
+        // Heat-tinted copper/bronze nozzle tip
+        g.fillStyle(0x92400e, 1);
+        g.fillRect(-7, -34, 14, 11);
+        g.strokeRect(-7, -34, 14, 11);
+        // Physical ON/OFF toggle switch pill on base
         g.fillStyle(state.burnerOn ? 0x16a34a : 0x64748b, 1);
-        g.fillRoundedRect(-12, 22, 24, 8, 4);
+        g.fillRoundedRect(-12, 21, 24, 7, 3.5);
         g.fillStyle(0xffffff, 1);
-        g.fillCircle(state.burnerOn ? 6 : -6, 26, 3.2);
+        g.fillCircle(state.burnerOn ? 6 : -6, 24.5, 2.8);
+        // Realistic blue-base, tall white-yellow flame when ON
         if (state.burnerOn) {
-          g.fillStyle(state.burned ? 0xffffff : 0xf97316, 1);
-          g.fillCircle(0, -26, 12);
-          g.fillStyle(state.burned ? 0xfef08a : 0xfde047, 1);
-          g.fillCircle(0, -23, 6.5);
+          // Outer soft blue cone
+          g.fillStyle(0x3b82f6, 0.85);
+          g.fillEllipse(0, -39, 14, 12);
+          // Tall luminous flame
+          g.fillStyle(state.burned ? 0xffffff : 0xfef3c7, 0.96);
+          g.fillTriangle(-6, -38, 6, -38, -2, state.burned ? -72 : -66);
+          g.fillStyle(state.burned ? 0xffffff : 0xfde047, 0.7);
+          g.fillEllipse(0, -49, 8, 22);
         }
       } else if (id === "magnesium-ribbon") {
         const col = state.cleaned ? 0xf8fafc : 0x64748b;
@@ -874,18 +904,25 @@
       }
 
       let prevDragX = x;
+      let startDragX = x;
+      let startDragY = y;
+      let wasDragged = false;
       c.on("dragstart", () => {
         c.setDepth(D_OBJ + 15);
         c.body.setAllowGravity(false);
         c.body.setVelocity(0, 0);
         c.shadowObj.setVisible(true);
         prevDragX = c.x;
+        startDragX = c.x;
+        startDragY = c.y;
+        wasDragged = false;
         this.tweens.add({ targets: c, scale: 1.09, duration: 90 });
       });
 
       c.on("drag", (pointer, dragX, dragY) => {
         const dx = dragX - prevDragX;
         prevDragX = dragX;
+        if (Math.hypot(dragX - startDragX, dragY - startDragY) > 8) wasDragged = true;
         c.x = Phaser.Math.Clamp(dragX, 34, this.scale.width - 34);
         c.y = Phaser.Math.Clamp(dragY, 34, this.tableTopY - 34);
         c.angle = Phaser.Math.Clamp(dx * 1.4, -14, 14);
@@ -902,6 +939,7 @@
       });
 
       c.on("pointerup", () => {
+        if (wasDragged) { wasDragged = false; return; }
         if (id === "safety-goggles") {
           this.putOnGoggles();
         } else if (id === "burner") {
