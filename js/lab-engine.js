@@ -3388,8 +3388,16 @@ function checkHeatRxn(){
   if(reacted)return;
   if(contents.includes('H2O2')&&temp>55)
     fire({n:'Thermal H₂O₂ Decomposition',e:'🌡️',eq:'2H₂O₂→[Δ] 2H₂O + O₂↑',desc:'Heat decomposes hydrogen peroxide into water and oxygen.',ty:'bubble',col:'#a0e0a0',pH:6.5,prods:[],ids:[...contents]});
-  else if(contents.includes('Mg')&&temp>=650&&heatPwr>50)
-    fire({n:'Magnesium Combustion',e:'✨',eq:'2Mg+O₂→[Δ] 2MgO (blinding white)',desc:'Mg ignites around 650°C with blinding white light.',ty:'explode',col:'#ffffff',pH:null,prods:['MgO'],ids:[...contents]});
+  else if(contents.includes('Mg')&&temp>=650&&heatPwr>50){
+    (function(){
+      const fl=document.createElement('div');
+      fl.style.cssText='position:fixed;inset:0;background:#ffffff;z-index:99999;pointer-events:none;opacity:0.96;transition:opacity 1.5s ease-out;';
+      document.body.appendChild(fl);
+      requestAnimationFrame(()=>{ requestAnimationFrame(()=>{ fl.style.opacity='0'; }); });
+      setTimeout(()=>fl.remove(),1650);
+    })();
+    fire({n:'Magnesium Combustion',e:'✨',eq:'2Mg + O₂ →[Δ] 2MgO (blinding white)',desc:'Mg ignites around 650°C with blinding white light, forming white MgO ash.',ty:'explode',col:'#ffffff',pH:null,prods:['MgO'],ids:[...contents]});
+  }
   else if(contents.includes('CuOH2')&&temp>80)
     fire({n:'Cu(OH)₂ Thermal Decomposition',e:'🔴',eq:'Cu(OH)₂→[Δ] CuO + H₂O',desc:'Blue precipitate turns black CuO on heating above 80°C.',ty:'color_change',col:'#181810',pH:null,prods:['CuO'],ids:[...contents]});
   else if(contents.includes('Ga')&&contents.length===1&&temp>29.76&&galliumMelt<0.05)
