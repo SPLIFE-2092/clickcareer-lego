@@ -66,9 +66,9 @@
     <div id="scene">
       <canvas id="cv"></canvas>
       <div id="hud">
-        <div class="mbox" title="Illustrative reference pH for a single reagent; mixture pH is not calculated"><div class="mlbl">pH (ref.)</div><div class="mval" id="mph">—</div></div>
+        <div class="mbox" style="display:none" title="Illustrative reference pH for a single reagent; mixture pH is not calculated"><div class="mlbl">pH (ref.)</div><div class="mval" id="mph">—</div></div>
         <div class="mbox"><div class="mlbl">°C</div><div class="mval" id="mtmp">22</div></div>
-        <div class="mbox"><div class="mlbl">mL</div><div class="mval" id="mvol">0</div></div>
+        <div class="mbox" style="display:none"><div class="mlbl">mL</div><div class="mval" id="mvol">0</div></div>
         <div class="sbadge safe" id="sbadge" style="align-self:center;">✓ SAFE</div>
         <div id="hud-cb" class="hud-cb-badge" style="display:none"></div>
       </div>
@@ -101,7 +101,7 @@
         <input type="range" id="hslider" min="0" max="100" value="0" oninput="setHeat(+this.value)">
         <span class="hcval" id="hval">OFF</span>
       </div>
-      <div class="hctrl">
+      <div class="hctrl" style="display:none">
         <span class="hclbl">💧 Dose</span>
         <div class="dseg">
           <button class="dseg-b" id="dseg-drop" onclick="setDose('drop')">Drop</button>

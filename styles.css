@@ -1846,3 +1846,23 @@ body.dark-room .t.active{
     min-height: 360px !important;
   }
 }
+
+/* ── COLLAPSIBLE "TRY ADDING" HINT ACCORDION ── */
+#hint {
+  max-height: 28px !important;
+  overflow: hidden !important;
+  cursor: pointer !important;
+  padding: 5px 10px !important;
+  transition: max-height 0.2s ease !important;
+}
+#hint.hint-open {
+  max-height: 240px !important;
+  overflow-y: auto !important;
+}
+#hint .ht::before {
+  content: "▸ ";
+  font-weight: 800;
+}
+#hint.hint-open .ht::before {
+  content: "▾ ";
+}

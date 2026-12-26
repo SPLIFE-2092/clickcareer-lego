@@ -3388,7 +3388,7 @@ function checkHeatRxn(){
   if(reacted)return;
   if(contents.includes('H2O2')&&temp>55)
     fire({n:'Thermal H₂O₂ Decomposition',e:'🌡️',eq:'2H₂O₂→[Δ] 2H₂O + O₂↑',desc:'Heat decomposes hydrogen peroxide into water and oxygen.',ty:'bubble',col:'#a0e0a0',pH:6.5,prods:[],ids:[...contents]});
-  else if(contents.includes('Mg')&&temp>=650&&heatPwr>50){
+  else if(contents.includes('Mg')&&temp>=200&&heatPwr>20){
     (function(){
       const fl=document.createElement('div');
       fl.style.cssText='position:fixed;inset:0;background:#ffffff;z-index:99999;pointer-events:none;opacity:0.96;transition:opacity 1.5s ease-out;';
