@@ -127,6 +127,7 @@
     cleaned: false,
     holdingRibbon: false,
     gogglesOn: false,
+    burnerOn: false,
     burned: false,
     hasLead: false,
     hasKI: false,
@@ -172,6 +173,7 @@
     if (activityId === "activity-1-1") {
       if (!state.cleaned) stepPill.textContent = "Sandpaper ko Magnesium Ribbon par drag karo";
       else if (!state.holdingRibbon) stepPill.textContent = "Ab Pair of Tongs se saaf Ribbon ko pakdo!";
+      else if (!state.burnerOn) stepPill.textContent = "Ab Burner ka switch ON karo!";
       else if (!state.burned) stepPill.textContent = "Ab Tongs + Ribbon ko Burner flame par le jaao!";
     } else if (activityId === "activity-1-2") {
       if (!state.hasLead) stepPill.textContent = "Lead Nitrate ko Test Tube par drag karo";
@@ -229,6 +231,7 @@
       cleaned: false,
       holdingRibbon: false,
       gogglesOn: false,
+      burnerOn: false,
       burned: false,
       hasLead: false,
       hasKI: false,
@@ -291,12 +294,12 @@
         this.spawnItem("safety-goggles", true);
       }
 
-      // Continuous flame particles on fixed burner
+      // Continuous flame particles on fixed burner (only when ON!)
       this.time.addEvent({
         delay: 85,
         loop: true,
         callback: () => {
-          if (items["burner"]) {
+          if (items["burner"] && state.burnerOn) {
             const b = items["burner"];
             const isDazzling = state.burned;
             const col = isDazzling ? 0xffffff : Math.random() > 0.4 ? 0xfbbf24 : 0xf97316;
@@ -677,10 +680,17 @@
         g.lineStyle(2, 0x334155, 1);
         g.fillRect(-8, -16, 16, 38);
         g.strokeRect(-8, -16, 16, 38);
-        g.fillStyle(0xf97316, 1);
-        g.fillCircle(0, -26, 12);
-        g.fillStyle(0xfde047, 1);
-        g.fillCircle(0, -23, 6.5);
+        // Physical toggle switch pill on base
+        g.fillStyle(state.burnerOn ? 0x16a34a : 0x64748b, 1);
+        g.fillRoundedRect(-12, 22, 24, 8, 4);
+        g.fillStyle(0xffffff, 1);
+        g.fillCircle(state.burnerOn ? 6 : -6, 26, 3.2);
+        if (state.burnerOn) {
+          g.fillStyle(state.burned ? 0xffffff : 0xf97316, 1);
+          g.fillCircle(0, -26, 12);
+          g.fillStyle(state.burned ? 0xfef08a : 0xfde047, 1);
+          g.fillCircle(0, -23, 6.5);
+        }
       } else if (id === "magnesium-ribbon") {
         const col = state.cleaned ? 0xf8fafc : 0x64748b;
         g.lineStyle(9, col, 1);
@@ -894,6 +904,14 @@
       c.on("pointerup", () => {
         if (id === "safety-goggles") {
           this.putOnGoggles();
+        } else if (id === "burner") {
+          state.burnerOn = !state.burnerOn;
+          this.refreshItem("burner");
+          c.labelObj.setText(state.burnerOn ? "Burner: ON" : "Burner: OFF");
+          playTone("pop");
+          vibrate(12);
+          showToast(state.burnerOn ? "Burner ON ho gaya! Flame jal rahi hai." : "Burner OFF ho gaya.");
+          updateStepUI();
         } else if (activityId === "activity-1-3" && id === "conical-flask" && state.hasAcid && !state.touchedWarm) {
           state.touchedWarm = true;
           state.done = true;
@@ -997,6 +1015,11 @@
           if (!state.holdingRibbon) {
             this.studentHeadShake();
             showToast("Pehle Tongs (chimta) se ribbon pakdo — magnesium bahut tej garam hota hai, haath jal sakta hai!");
+            return;
+          }
+          if (!state.burnerOn) {
+            this.studentHeadShake();
+            showToast("Pehle burner par tap karke switch ON karo — bina flame ke ribbon nahi jalega!");
             return;
           }
           if (!state.burned) {
