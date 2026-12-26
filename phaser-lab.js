@@ -327,9 +327,9 @@
       this.physics.add.collider(this.itemGroup, this.tableStatic);
       this.physics.add.collider(this.itemGroup, this.itemGroup);
 
-      // Table starts ALMOST EMPTY: ONLY Safety Goggles & Lab Gloves always sit on the table
-      this.spawnItem("safety-goggles", true, false, this.tableX + 52);
-      this.spawnItem("safety-gloves", true, false, this.tableX + this.tableW - 52);
+      // Table starts ALMOST EMPTY: ONLY Safety Goggles & Lab Gloves if not already worn!
+      if (!state.gogglesOn) this.spawnItem("safety-goggles", true, false, this.tableX + 52);
+      if (!state.glovesOn) this.spawnItem("safety-gloves", true, false, this.tableX + this.tableW - 52);
 
       // Continuous flame particles on fixed burner (only when ON)
       this.time.addEvent({
@@ -813,10 +813,14 @@
       headGrp.add([head, leftEye, rightEye, mouth, goggles]);
 
       const hand = this.add.graphics();
-      hand.fillStyle(0xfed7aa, 1);
-      hand.lineStyle(2.5, 0x9a3412, 1);
-      hand.fillCircle(44, -54, 13);
-      hand.strokeCircle(44, -54, 13);
+      const drawHand = (gloved) => {
+        hand.clear();
+        hand.fillStyle(gloved ? 0x60a5fa : 0xfed7aa, 1);
+        hand.lineStyle(2.5, gloved ? 0x1d4ed8 : 0x9a3412, 1);
+        hand.fillCircle(44, -54, 13);
+        hand.strokeCircle(44, -54, 13);
+      };
+      drawHand(state.glovesOn);
       hand.setVisible(false);
 
       c.add([body, headGrp, hand]);
@@ -824,7 +828,7 @@
       this.tweens.add({ targets: c, y: this.studentY - 4, scaleY: s * 1.02, duration: 1850, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       this.time.addEvent({ delay: 3100, loop: true, callback: () => this.tweens.add({ targets: [leftEye, rightEye], scaleY: 0.1, duration: 90, yoyo: true }) });
 
-      this.student = { container: c, headGrp, goggles, hand };
+      this.student = { container: c, headGrp, goggles, hand, drawHand };
     }
 
     buildTableCollider(W, H) {
@@ -1150,6 +1154,7 @@
           this.putOnGoggles();
         } else if (id === "safety-gloves") {
           state.glovesOn = true;
+          this.student.drawHand(true);
           c.destroy();
           delete items["safety-gloves"];
           this.studentHappyBounce();
