@@ -17625,11 +17625,23 @@ function initMol3DViewer(){
         });
         moleculeSelect.value = initKey || 'water';
       }
-      const renderMol3DList = function(q){ // 260921-g5r: left-sidebar molecule list
+      let mol3dExpanded = false;
+      const renderMol3DList = function(q){ // 260921-g5r: left-sidebar molecule list (accordion when empty)
         if (!mol3dListEl) return;
         q = (q || '').toLowerCase().trim();
         mol3dListEl.innerHTML = '';
         let visible = 0;
+        if (!q) {
+          const hdr = document.createElement('div');
+          hdr.style.cssText = 'cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:8px 10px;font-size:11px;font-weight:700;letter-spacing:.4px;color:#cbd5e1;background:rgba(255,255,255,0.06);border-bottom:1px solid rgba(255,255,255,0.08);user-select:none;';
+          hdr.innerHTML = `<span>${mol3dExpanded ? '▾' : '▸'} ALL MOLECULES</span><span style="opacity:.7;">${mol3dRows.length}</span>`;
+          hdr.onclick = function(){ mol3dExpanded = !mol3dExpanded; renderMol3DList(''); };
+          mol3dListEl.appendChild(hdr);
+          if (!mol3dExpanded) {
+            if (mol3dCountEl) mol3dCountEl.textContent = mol3dRows.length;
+            return;
+          }
+        }
         mol3dRows.forEach(function(d){
           const hay = (d.name + ' ' + d.key + ' ' + d.formulaText).toLowerCase();
           if (q && hay.indexOf(q) === -1) return;
