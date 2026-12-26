@@ -275,10 +275,10 @@
       const W = this.scale.width;
       const H = this.scale.height;
 
-      // Narrower center lab table between left & right almirahs
-      this.almW = Math.max(76, Math.min(148, Math.round(W * 0.2)));
-      this.tableX = this.almW + 8;
-      this.tableW = W - (this.almW + 8) * 2;
+      // Slim almirah indicators so student & table get generous breathing room
+      this.almW = Math.max(54, Math.min(76, Math.round(W * 0.1)));
+      this.tableX = this.almW + 6;
+      this.tableW = W - (this.almW + 6) * 2;
       this.tableTopY = Math.round(H * 0.68);
       this.studentX = Math.round(W * 0.5);
       this.studentY = this.tableTopY + 12;
@@ -294,19 +294,9 @@
       this.physics.add.collider(this.itemGroup, this.tableStatic);
       this.physics.add.collider(this.itemGroup, this.itemGroup);
 
-      // Default table items: Goggles & Gloves ALWAYS sit on the table (no forced step!)
-      this.spawnItem("safety-goggles", true, false, this.tableX + 38);
-      this.spawnItem("safety-gloves", true, false, this.tableX + 96);
-
-      if (activityId === "activity-1-1") {
-        // Burner FIXED on table; watch-glass below/beside it so ash falls in
-        this.spawnItem("burner", true, true, this.tableX + this.tableW - 62);
-        this.spawnItem("watch-glass", true, false, this.tableX + this.tableW - 140);
-      } else if (activityId === "activity-1-2") {
-        this.spawnItem("test-tube", true, true, this.tableX + this.tableW - 76);
-      } else if (activityId === "activity-1-3") {
-        this.spawnItem("conical-flask", true, true, this.tableX + this.tableW - 76);
-      }
+      // Table starts ALMOST EMPTY: ONLY Safety Goggles & Lab Gloves always sit on the table
+      this.spawnItem("safety-goggles", true, false, this.tableX + 52);
+      this.spawnItem("safety-gloves", true, false, this.tableX + this.tableW - 52);
 
       // Continuous flame particles on fixed burner (only when ON)
       this.time.addEvent({
@@ -573,18 +563,18 @@
         g.fillRect(x + aW / 2 + 4, aY + aH / 2 - 14, 4, 28);
 
         this.add.text(x + aW / 2, aY + 13, title, {
-          fontSize: aW < 95 ? "8.5px" : "10.5px",
+          fontSize: aW < 70 ? "7.5px" : "8.5px",
           fontStyle: "bold",
           color: "#ffffff",
           fontFamily: "system-ui, sans-serif"
         }).setOrigin(0.5).setDepth(D_ALMIRAH + 1);
 
-        const openBtn = this.add.text(x + aW / 2, aY + aH / 2 + 34, "OPEN", {
-          fontSize: aW < 95 ? "10px" : "12px",
+        const openBtn = this.add.text(x + aW / 2, aY + aH / 2 + 24, "OPEN", {
+          fontSize: aW < 70 ? "8.5px" : "9.5px",
           fontStyle: "bold",
           color: "#0f172a",
           backgroundColor: "#ffffff",
-          padding: { x: 10, y: 5 },
+          padding: { x: 6, y: 4 },
           fontFamily: "system-ui, sans-serif"
         }).setOrigin(0.5).setDepth(D_ALMIRAH + 2).setInteractive({ useHandCursor: true });
 
@@ -1006,12 +996,14 @@
 
       const c = this.add.container(x, startY).setDepth(D_OBJ);
       const art = this.drawItemGraphic(id);
-      const label = this.add.text(0, 38, obj.label, {
-        fontSize: "9.5px",
+      const label = this.add.text(0, 36, obj.label, {
+        fontSize: this.tableW < 340 ? "8px" : "9px",
         fontStyle: "bold",
         color: "#0f172a",
-        backgroundColor: "rgba(255,255,255,0.92)",
-        padding: { x: 4, y: 1.5 },
+        backgroundColor: "rgba(255,255,255,0.94)",
+        padding: { x: 3.5, y: 1.5 },
+        wordWrap: { width: 70 },
+        align: "center",
         fontFamily: "system-ui, sans-serif"
       }).setOrigin(0.5);
       const shadow = this.add.ellipse(x, this.tableTopY - 4, 48, 10, 0x0f172a, 0.22).setDepth(D_SHADOW).setVisible(false);
@@ -1066,7 +1058,8 @@
         const dx = dragX - prevDragX;
         prevDragX = dragX;
         if (Math.hypot(dragX - startDragX, dragY - startDragY) > 8) wasDragged = true;
-        c.x = Phaser.Math.Clamp(dragX, this.tableX + 26, this.tableX + this.tableW - 26);
+        // Allow dragging all the way over left/right almirahs to put items back!
+        c.x = Phaser.Math.Clamp(dragX, 20, this.scale.width - 20);
         c.y = Phaser.Math.Clamp(dragY, 34, this.tableTopY - 34);
         c.angle = Phaser.Math.Clamp(dx * 1.4, -14, 14);
         c.shadowObj.setPosition(c.x, this.tableTopY - 4);
@@ -1126,6 +1119,44 @@
 
     checkCombine(src) {
       const sid = src.itemId;
+      const W = this.scale.width;
+      const overLeft = src.x < this.almW + 12;
+      const overRight = src.x > W - this.almW - 12;
+
+      // Put items back into their matching almirah!
+      if (overLeft || overRight) {
+        if (sid === "safety-goggles" || sid === "safety-gloves") {
+          this.tweens.add({ targets: src, x: this.tableX + (sid === "safety-goggles" ? 52 : this.tableW - 52), duration: 240, ease: "Back.easeOut" });
+          showToast("Goggles aur Gloves hamesha table par rahenge!");
+          return;
+        }
+        const isEquip = EQUIPMENT_IDS.includes(sid);
+        if ((isEquip && overLeft) || (!isEquip && overRight)) {
+          src.body.setAllowGravity(false);
+          this.tweens.add({
+            targets: src,
+            x: overLeft ? this.almW / 2 : W - this.almW / 2,
+            scale: 0.2,
+            alpha: 0,
+            duration: 240,
+            onComplete: () => {
+              src.shadowObj.destroy();
+              src.destroy();
+              delete items[sid];
+              playTone("pop");
+              showToast(`${objectsDB[sid].label} wapas almirah me rakh diya!`);
+              updateStepUI();
+            }
+          });
+          return;
+        } else {
+          this.studentHeadShake();
+          this.tweens.add({ targets: src, x: Math.round(W / 2), duration: 260, ease: "Back.easeOut" });
+          showToast(isEquip ? "Ye Equipment hai — left (baayi) almirah me rakho!" : "Ye Chemical hai — right (daayi) almirah me rakho!");
+          return;
+        }
+      }
+
       if (sid === "safety-goggles" && Phaser.Math.Distance.Between(src.x, src.y, this.studentX, this.studentY - 120) < 120) {
         this.putOnGoggles();
         return;
