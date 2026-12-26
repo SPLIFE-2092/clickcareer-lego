@@ -2167,7 +2167,7 @@ function draw(){
   } // end hidden periodic table poster
 
   // ── Upper cabinet / shelf strip ──
-  const cabY=H*.56;
+  const cabY=H*.72;
   ctx.fillStyle=darkMode?'#0e1a08':'#d4c8a8';
   ctx.beginPath();ctx.roundRect(0,cabY,W*.22,H*.015,2);ctx.fill();
   ctx.beginPath();ctx.roundRect(W*.78,cabY,W*.22,H*.015,2);ctx.fill();

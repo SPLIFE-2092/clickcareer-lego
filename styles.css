@@ -1823,3 +1823,26 @@ body.dark-room .t.active{
     max-width: 170px;
   }
 }
+
+@media (max-width: 768px) {
+  #btn-support {
+    display: none !important;
+  }
+  .hdr-r {
+    width: auto !important;
+    flex-wrap: nowrap !important;
+    justify-content: flex-end !important;
+  }
+  #hdr, .hdr {
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+  }
+  #mobile-nav-select {
+    max-width: 145px !important;
+    font-size: 12px !important;
+  }
+  #lab #scene {
+    min-height: 360px !important;
+  }
+}
