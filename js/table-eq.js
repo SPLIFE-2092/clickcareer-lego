@@ -57,17 +57,17 @@ document.addEventListener('click', function(e){
       cls: 'Class 10 — Ch 1: Reactions & Equations',
       items: [
         { label: '★ 1.1 Mg + O₂ → MgO (Flash)', ids: ['Mg'], heat: 65 },
-        { label: '★ 1.2 Pb(NO₃)₂ + KI → PbI₂↓', ids: ['PbNO32', 'KI'] },
+        { label: '★ 1.2 Pb(NO₃)₂ + KI → PbI₂↓', ids: ['Pb_NO3_2', 'KI'] },
         { label: '★ 1.3 Zn + H₂SO₄ → H₂↑', ids: ['Zn', 'H2SO4'] },
         { label: '★ CaO + H₂O → Ca(OH)₂', ids: ['CaO', 'H2O'] },
-        { label: '★ Ca(OH)₂ + CO₂ → CaCO₃↓', ids: ['CaOH2', 'CO2'] },
+        { label: '★ Ca(OH)₂ + CO₂ → CaCO₃↓', ids: ['Ca_OH2', 'CO2'] },
         { label: '★ FeSO₄ → Fe₂O₃ + SO₂ + SO₃', ids: ['FeSO4'], heat: 85 },
         { label: '★ CaCO₃ → CaO + CO₂↑', ids: ['CaCO3'], heat: 85 },
-        { label: '★ Pb(NO₃)₂ → PbO + NO₂↑', ids: ['PbNO32'], heat: 85 },
+        { label: '★ Pb(NO₃)₂ → PbO + NO₂↑', ids: ['Pb_NO3_2'], heat: 85 },
         { label: '★ Fe + CuSO₄ → FeSO₄ + Cu', ids: ['Fe', 'CuSO4'] },
         { label: '★ Na₂SO₄ + BaCl₂ → BaSO₄↓', ids: ['Na2SO4', 'BaCl2'] },
         { label: '★ CuO + H₂ → Cu + H₂O', ids: ['CuO', 'H2'], heat: 65 },
-        { label: 'MnO₂ + HCl → Cl₂↑', ids: ['MnO2', 'HCl'] }
+        { label: 'MnO₂ + HCl → Cl₂↑', ids: ['Mn_O2', 'HCl'] }
       ]
     },
     {
@@ -77,7 +77,7 @@ document.addEventListener('click', function(e){
         { label: '★ Na₂CO₃ + HCl → CO₂↑', ids: ['Na2CO3', 'HCl'] },
         { label: '★ NaHCO₃ + HCl → CO₂↑', ids: ['NaHCO3', 'HCl'] },
         { label: '★ CuO + HCl → CuCl₂ + H₂O', ids: ['CuO', 'HCl'] },
-        { label: '★ Ca(OH)₂ + Cl₂ → CaOCl₂', ids: ['CaOH2', 'Cl2'] },
+        { label: '★ Ca(OH)₂ + Cl₂ → CaOCl₂', ids: ['Ca_OH2', 'Cl2'] },
         { label: '★ Plaster of Paris → Gypsum', ids: ['CaSO4', 'H2O'] }
       ]
     },
