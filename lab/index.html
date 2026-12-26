@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Lab Bench — ClickCareer</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar" style="padding:8px 12px;">
+      <div class="nav-row" style="margin-bottom:0;">
+        <a class="brand-link" href="../"><span class="brand-dot">CC</span><span>My Lab</span></a>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <a class="btn" href="../equipments/" style="padding:5px 9px;font-size:12px;">← Badlo / Add</a>
+          <button id="landscapeBtn" type="button" class="btn" style="padding:5px 9px;font-size:12px;">↻ Landscape</button>
+          <button id="hintBtn" type="button" class="btn btn-hint" style="padding:5px 9px;font-size:12px;">Hint</button>
+        </div>
+      </div>
+      <div id="hintBox" class="hint-box" style="margin-top:6px;">
+        Apni cart se items aa chuke hain! Safety Goggles &amp; Gloves table par hain. Items ko drag karke combine karo — sahi combination par reaction dikhega!
+      </div>
+    </header>
+
+    <main id="board" class="board">
+      <div id="emptyCartBox" style="position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:24px;z-index:20;">
+        <div style="background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;padding:18px;max-width:320px;">
+          <h2 style="margin:0 0 6px;font-size:16px;">Your Lab Table is Empty</h2>
+          <p style="margin:0 0 12px;font-size:13px;color:#475569;">Add equipments &amp; chemicals like a cart, then come back here to experiment.</p>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="../equipments/">Pick Equipments</a>
+            <a class="btn" href="../chemicals/">Pick Chemicals</a>
+          </div>
+        </div>
+      </div>
+      <div id="toast" class="toast"></div>
+    </main>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script src="../data/objects.js"></script>
+  <script src="../lab-cart.js"></script>
+  <script>
+    (function () {
+      const cart = window.CC_CART.getCart();
+      const emptyBox = document.getElementById("emptyCartBox");
+      const hintBtn = document.getElementById("hintBtn");
+      const hintBox = document.getElementById("hintBox");
+      const landscapeBtn = document.getElementById("landscapeBtn");
+      const boardEl = document.getElementById("board");
+      const toast = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
+      }
+
+      hintBtn.addEventListener("click", () => hintBox.classList.toggle("show"));
+      landscapeBtn.addEventListener("click", async () => {
+        try {
+          if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
+        } catch (_) {
+          showToast("Apne phone ko rotate (landscape) karke best view dekhein!");
+        }
+      });
+
+      if (cart.length === 0) {
+        emptyBox.style.display = "grid";
+        return;
+      }
+
+      const objectsDB = window.CC_OBJECTS;
+      // Goggles & Gloves ALWAYS sit on the table, outside the cart
+      const allIds = ["safety-goggles", "safety-gloves", ...cart];
+
+      class CartLabScene extends Phaser.Scene {
+        constructor() { super("CartLabScene"); }
+        create() {
+          const W = this.scale.width;
+          const H = this.scale.height;
+          this.tableTopY = Math.round(H * 0.78);
+          this.studentX = Math.round(W * 0.5);
+          this.studentY = this.tableTopY + 12;
+
+          // Back wall
+          const g = this.add.graphics().setDepth(0);
+          g.fillGradientStyle(0xe8f1f8, 0xe8f1f8, 0xf8fafc, 0xf8fafc, 1);
+          g.fillRect(0, 0, W, this.tableTopY);
+          g.lineStyle(1, 0xd8e4ef, 0.8);
+          for (let x = 0; x < W; x += 48) g.lineBetween(x, 0, x, this.tableTopY);
+          for (let y = 0; y < this.tableTopY; y += 38) g.lineBetween(0, y, W, y);
+
+          // Big student behind the full-width table
+          const st = this.add.container(this.studentX, this.studentY).setDepth(10);
+          const s = H < 520 ? 0.9 : 1.15;
+          st.setScale(s);
+          const body = this.add.graphics();
+          body.fillStyle(0xffffff, 1).lineStyle(3, 0x0284c7, 1);
+          body.fillRoundedRect(-56, -106, 112, 118, 28).strokeRoundedRect(-56, -106, 112, 118, 28);
+          const head = this.add.graphics();
+          head.fillStyle(0xfed7aa, 1).lineStyle(3, 0x9a3412, 1);
+          head.fillCircle(0, -140, 36).strokeCircle(0, -140, 36);
+          head.fillStyle(0x1e293b, 1).beginPath().arc(0, -146, 37, Math.PI, Math.PI * 2).closePath().fillPath();
+          const e1 = this.add.circle(-12, -138, 4, 0x0f172a);
+          const e2 = this.add.circle(12, -138, 4, 0x0f172a);
+          const m = this.add.graphics().lineStyle(3, 0x9a3412, 1).beginPath().arc(0, -129, 9, 0.2, Math.PI - 0.2).strokePath();
+          st.add([body, head, e1, e2, m]);
+          this.tweens.add({ targets: st, y: this.studentY - 4, duration: 1850, yoyo: true, repeat: -1 });
+
+          // Full-width lab table (NO almirahs!)
+          const tg = this.add.graphics().setDepth(20);
+          tg.fillStyle(0x475569, 1).fillRect(0, this.tableTopY - 8, W, 14);
+          tg.fillStyle(0x334155, 1).fillRect(0, this.tableTopY + 6, W, 10);
+          tg.fillGradientStyle(0x1e293b, 0x1e293b, 0x0f172a, 0x0f172a, 1).fillRect(0, this.tableTopY + 16, W, H - this.tableTopY);
+          const tableStatic = this.physics.add.staticGroup();
+          const zone = this.add.zone(W / 2, this.tableTopY + 42, W, 100);
+          this.physics.add.existing(zone, true);
+          tableStatic.add(zone);
+
+          const group = this.physics.add.group();
+          this.physics.add.collider(group, tableStatic);
+          this.physics.add.collider(group, group);
+
+          // Spawn all cart items + goggles & gloves spaced neatly
+          const stepX = Math.max(58, (W - 60) / Math.max(1, allIds.length));
+          allIds.forEach((id, i) => {
+            const obj = objectsDB[id];
+            if (!obj) return;
+            const x = Phaser.Math.Clamp(38 + i * stepX, 34, W - 34);
+            const c = this.add.container(x, this.tableTopY - 110 - (i % 2) * 35).setDepth(30);
+            const art = this.add.graphics();
+            art.fillStyle(id === "safety-goggles" ? 0x7dd3fc : id === "safety-gloves" ? 0xbfdbfe : 0xe2e8f0, 1);
+            art.lineStyle(2.5, 0x334155, 1);
+            art.fillRoundedRect(-20, -18, 40, 36, 8).strokeRoundedRect(-20, -18, 40, 36, 8);
+            const lbl = this.add.text(0, 30, obj.label, {
+              fontSize: "9px", fontStyle: "bold", color: "#0f172a",
+              backgroundColor: "rgba(255,255,255,0.92)", padding: { x: 4, y: 1.5 },
+              wordWrap: { width: 64 }, align: "center", fontFamily: "system-ui, sans-serif"
+            }).setOrigin(0.5);
+            c.add([art, lbl]).setSize(56, 56);
+            this.physics.world.enable(c);
+            c.body.setSize(48, 48).setOffset(-24, -24).setCollideWorldBounds(true).setBounce(0.24);
+            group.add(c);
+            c.setInteractive({ draggable: true });
+            this.input.setDraggable(c);
+            c.on("dragstart", () => { c.body.setAllowGravity(false); c.body.setVelocity(0, 0); c.setDepth(50); });
+            c.on("drag", (_, dx, dy) => { c.x = Phaser.Math.Clamp(dx, 26, W - 26); c.y = Phaser.Math.Clamp(dy, 26, this.tableTopY - 26); });
+            c.on("dragend", () => { c.body.setAllowGravity(true); c.setDepth(30); });
+          });
+
+          showToast(`${cart.length} items cart se aa gaye! Try combining them.`);
+        }
+      }
+
+      new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: boardEl,
+        width: boardEl.clientWidth || 390,
+        height: boardEl.clientHeight || 480,
+        backgroundColor: "#e8f1f8",
+        physics: { default: "arcade", arcade: { gravity: { y: 850 }, debug: false } },
+        scale: { mode: Phaser.Scale.RESIZE, autoCenter: Phaser.Scale.CENTER_BOTH },
+        scene: [CartLabScene]
+      });
+    })();
+  </script>
+</body>
+</html>

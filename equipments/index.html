@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Equipments — Add to Lab Bench | ClickCareer</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <main class="hub">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px;">
+      <a class="brand-link" href="../"><span class="brand-dot">CC</span><span>ClickCareer</span></a>
+      <div style="display:flex;gap:8px;">
+        <a class="btn" href="../chemicals/">Chemicals</a>
+        <a class="btn btn-primary" href="../lab/">My Lab (<span id="cartCount">0</span>) →</a>
+      </div>
+    </div>
+
+    <h1 style="margin:0 0 4px;font-size:22px;">Lab Equipments</h1>
+    <p class="hub-sub" style="margin-bottom:14px;">Select the apparatus you need and tap <strong>Add to Lab</strong>. Safety Goggles &amp; Lab Gloves are always on the table automatically.</p>
+
+    <input id="catSearch" class="search-input" type="search" placeholder="Search equipment (e.g. burner, tongs, flask)..." style="margin-bottom:14px;padding-left:12px;" />
+
+    <div id="catalogGrid" class="hub-list" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));"></div>
+  </main>
+
+  <script src="../data/objects.js"></script>
+  <script src="../lab-cart.js"></script>
+  <script>
+    const IDS = ["burner", "conical-flask", "test-tube", "tongs", "watch-glass", "sandpaper"];
+    const grid = document.getElementById("catalogGrid");
+    const countEl = document.getElementById("cartCount");
+    const searchEl = document.getElementById("catSearch");
+
+    function render(q = "") {
+      const term = q.trim().toLowerCase();
+      countEl.textContent = window.CC_CART.count();
+      const items = IDS.map((id) => window.CC_OBJECTS[id]).filter((o) => {
+        if (!o) return false;
+        if (!term) return true;
+        return o.label.toLowerCase().includes(term) || o.keywords.some((k) => k.toLowerCase().includes(term));
+      });
+      grid.innerHTML = items.map((o) => {
+        const added = window.CC_CART.has(o.id);
+        return `
+          <div class="hub-card" style="flex-direction:column;align-items:flex-start;">
+            <div style="display:flex;align-items:center;gap:12px;width:100%;">
+              <div style="width:52px;height:52px;flex-shrink:0;">${o.svg}</div>
+              <div>
+                <h2 style="font-size:15px;margin:0;">${o.label}</h2>
+                <p style="font-size:12px;margin:2px 0 0;">/equipments/${o.id}/</p>
+              </div>
+            </div>
+            <button type="button" data-id="${o.id}" class="btn ${added ? 'btn-hint' : 'btn-primary'}" style="width:100%;margin-top:8px;">
+              ${added ? 'Added ✓ (Tap to remove)' : '+ Add to Lab Bench'}
+            </button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    grid.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-id]");
+      if (!btn) return;
+      window.CC_CART.toggle(btn.dataset.id);
+      render(searchEl.value);
+    });
+    searchEl.addEventListener("input", () => render(searchEl.value));
+    render();
+  </script>
+</body>
+</html>
