@@ -312,7 +312,7 @@
       this.almW = Math.max(54, Math.min(76, Math.round(W * 0.1)));
       this.tableX = this.almW + 6;
       this.tableW = W - (this.almW + 6) * 2;
-      this.tableTopY = Math.round(H * 0.68);
+      this.tableTopY = Math.round(H * 0.8);
       this.studentX = Math.round(W * 0.5);
       this.studentY = this.tableTopY + 12;
 
@@ -840,6 +840,16 @@
       g.fillRect(this.tableX, tY + 6, this.tableW, 10);
       g.fillGradientStyle(0x1e293b, 0x1e293b, 0x0f172a, 0x0f172a, 1);
       g.fillRect(this.tableX, tY + 16, this.tableW, H - (tY + 16));
+      // Real lab cabinet doors & handles along the bench apron
+      const cabCount = this.tableW > 380 ? 3 : 2;
+      const cabW = this.tableW / cabCount;
+      for (let i = 0; i < cabCount; i++) {
+        const cx = this.tableX + i * cabW;
+        g.lineStyle(1.5, 0x334155, 0.9);
+        g.strokeRect(cx + 6, tY + 22, cabW - 12, Math.max(12, H - tY - 28));
+        g.fillStyle(0x94a3b8, 0.85);
+        g.fillRoundedRect(cx + cabW / 2 - 12, tY + 30, 24, 4, 2);
+      }
       g.lineStyle(2, 0x94a3b8, 0.7);
       g.lineBetween(this.tableX, tY - 8, this.tableX + this.tableW, tY - 8);
 
@@ -946,12 +956,18 @@
         g.fillStyle(0xffffff, 1);
         g.fillCircle(state.burnerOn ? 6 : -6, 24.5, 2.8);
         if (state.burnerOn) {
-          g.fillStyle(0x3b82f6, 0.85);
-          g.fillEllipse(0, -39, 14, 12);
-          g.fillStyle(state.burned ? 0xffffff : 0xfef3c7, 0.96);
-          g.fillTriangle(-6, -38, 6, -38, -2, state.burned ? -72 : -66);
-          g.fillStyle(state.burned ? 0xffffff : 0xfde047, 0.7);
-          g.fillEllipse(0, -49, 8, 22);
+          if (!state.burned) {
+            g.fillStyle(0xf97316, 0.85);
+            g.fillEllipse(0, -40, 14, 14);
+          } else {
+            // Pure dazzling white glow for magnesium flame (no blue!)
+            g.fillStyle(0xffffff, 0.95);
+            g.fillCircle(0, -48, 18);
+          }
+          g.fillStyle(state.burned ? 0xffffff : 0xfef3c7, 0.98);
+          g.fillTriangle(-7, -38, 7, -38, -1, state.burned ? -76 : -66);
+          g.fillStyle(state.burned ? 0xffffff : 0xfde047, 0.85);
+          g.fillEllipse(0, -49, state.burned ? 12 : 8, state.burned ? 28 : 22);
         }
       } else if (id === "magnesium-ribbon") {
         g.lineStyle(9, state.cleaned ? 0xf8fafc : 0x64748b, 1);
