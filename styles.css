@@ -1939,3 +1939,39 @@ body.dark-room .t.active{
   border-left: none !important;
   border-top: 1px solid rgba(255,255,255,0.1) !important;
 }
+
+/* ── MOLECULE 3D FINAL CLEAN ORDER: Search/List (top) -> Full 3D Viewer -> Accordion Info (bottom) ── */
+#mol3d-left {
+  order: 1 !important;
+  max-height: 220px !important;
+}
+#mol3d-viewer {
+  order: 2 !important;
+  height: 62vh !important;
+  min-height: 380px !important;
+}
+#mol3d-sidebar {
+  order: 3 !important;
+  cursor: pointer;
+}
+/* Collapsed accordion by default */
+#mol3d-sidebar:not(.info-open) > *:not(.mol3d-info-toggle) {
+  display: none !important;
+}
+.mol3d-info-toggle {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .5px;
+  color: #cbd5e1;
+  padding: 8px 4px;
+  user-select: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+/* Hide Space Fill, Measure, and Zoom controls */
+.mol3d-mode-btn[data-mode="space-fill"],
+label:has(#mol3d-measure),
+div:has(> #mol3d-zoom) {
+  display: none !important;
+}
