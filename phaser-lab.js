@@ -905,7 +905,7 @@
 
       let prevDragX = x;
       let startDragX = x;
-      let startDragY = y;
+      let startDragY = startY;
       let wasDragged = false;
       c.on("dragstart", () => {
         c.setDepth(D_OBJ + 15);
