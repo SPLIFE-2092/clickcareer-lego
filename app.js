@@ -43,7 +43,7 @@
     toast.textContent = msg;
     toast.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 3500);
   }
 
   function vibrate(ms) {
@@ -132,13 +132,27 @@
     }
     const obj = objectsDB[id];
     const rect = board.getBoundingClientRect();
-    const count = Object.keys(items).length;
-    const cols = rect.width > 500 ? 4 : 3;
-    const col = count % cols;
-    const row = Math.floor(count / cols);
-    const padX = Math.max(16, (rect.width - cols * 110) / 2);
-    const x = Math.min(rect.width - 104, Math.max(10, padX + col * 110));
-    const y = Math.min(rect.height - 120, Math.max(46, 56 + row * 118));
+    const minX = 12;
+    const maxX = Math.max(minX, rect.width - 108);
+    const minY = 50;
+    const maxY = Math.max(minY, rect.height - 126);
+
+    // Place naturally on the table, avoiding overlap with existing objects
+    let x = minX + Math.random() * (maxX - minX);
+    let y = minY + Math.random() * (maxY - minY);
+    const existing = Object.values(items);
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const cx = minX + Math.random() * (maxX - minX);
+      const cy = minY + Math.random() * (maxY - minY);
+      const tooClose = existing.some((it) => Math.hypot(it.x - cx, it.y - cy) < 108);
+      if (!tooClose) {
+        x = cx;
+        y = cy;
+        break;
+      }
+      x = cx;
+      y = cy;
+    }
 
     const el = document.createElement("div");
     el.className = "obj";
@@ -181,11 +195,11 @@
       }
       if ((srcId === "magnesium-ribbon" && targetId === "burner") || (srcId === "burner" && targetId === "magnesium-ribbon")) {
         if (!state.cleaned) {
-          showToast("Pehle sandpaper se ribbon ko saaf karo!");
+          showToast("Pehle sandpaper se ribbon saaf karo — ganda ribbon jalega nahi, upar oxide ki parat hai.");
           return true;
         }
         if (!items["tongs"]) {
-          showToast("Pehle Tongs (chimta) search karke board par laao — haath jal sakta hai!");
+          showToast("Pehle Tongs (chimta) laao — magnesium bahut tej garam hota hai, haath jal sakta hai!");
           return true;
         }
         if (!state.burned) {
@@ -218,7 +232,7 @@
       }
       if (srcId === "potassium-iodide" && targetId === "test-tube") {
         if (!state.hasLead) {
-          showToast("Pehle Lead Nitrate ko test tube me daalo!");
+          showToast("Pehle Lead Nitrate test tube me daalo — dono solution milne par hi yellow precipitate banega.");
           return true;
         }
         state.hasKI = true;
@@ -244,7 +258,7 @@
       }
       if (srcId === "dilute-acid" && targetId === "conical-flask") {
         if (!state.hasZinc) {
-          showToast("Pehle Zinc Granules ko flask me daalo!");
+          showToast("Pehle Zinc Granules flask me daalo — acid akela bubbles nahi banata, zinc se H₂ gas nikalti hai.");
           return true;
         }
         state.hasAcid = true;
