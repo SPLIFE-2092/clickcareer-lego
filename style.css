@@ -303,15 +303,13 @@ html, body {
 }
 
 .board::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 46px;
-  height: 2px;
-  background: #cbd5e1;
-  pointer-events: none;
-  z-index: 1;
+  content: none;
+}
+
+.board canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
 }
 
 /* Lab Student Character */
