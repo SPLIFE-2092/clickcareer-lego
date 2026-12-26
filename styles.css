@@ -1901,3 +1901,41 @@ body.dark-room .t.active{
   flex-wrap: wrap !important;
   gap: 6px !important;
 }
+
+/* ── MOLECULE 3D REAL IDs FIX (zero overlap, clean full-width viewer) ── */
+#mol3d-body {
+  display: flex !important;
+  flex-direction: column !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+#mol3d-viewer {
+  order: 1 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 360px !important;
+  min-height: 360px !important;
+  position: relative !important;
+  flex: none !important;
+}
+#mol3d-left {
+  order: 2 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: 280px !important;
+  border-right: none !important;
+  border-top: 1px solid rgba(255,255,255,0.1) !important;
+  position: static !important;
+}
+#mol3d-sidebar {
+  order: 3 !important;
+  position: static !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  max-height: none !important;
+  border-left: none !important;
+  border-top: 1px solid rgba(255,255,255,0.1) !important;
+}
