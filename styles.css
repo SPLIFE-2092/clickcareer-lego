@@ -1654,3 +1654,114 @@ body.dark-room .t.active{
   #btn-dark, #btn-uv, #btn-cb, #btn-export, #pwa-install-btn {
     display: none !important;
   }
+
+/* ── MOBILE RESPONSIVE OVERRIDE (<= 768px) ── */
+@media (max-width: 768px) {
+  body, html {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    height: auto !important;
+  }
+  #hdr, .hdr {
+    flex-wrap: wrap !important;
+    height: auto !important;
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+  .hdr-r {
+    width: 100% !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    justify-content: space-between !important;
+  }
+  .tabs {
+    width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    white-space: nowrap !important;
+    padding-bottom: 2px;
+  }
+  #btn-support {
+    font-size: 10px !important;
+    padding: 5px 8px !important;
+  }
+
+  /* Lab tab: stack Beaker FIRST, then Reagents, then Analysis */
+  #lab.active {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  #lab #mid {
+    order: 1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 360px !important;
+    flex: none !important;
+  }
+  #lab #scene {
+    min-height: 290px !important;
+  }
+  #lab #lp {
+    order: 2 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    max-height: 340px !important;
+    border-right: none !important;
+    border-top: 1px solid var(--bdr) !important;
+  }
+  #lab #rp {
+    order: 3 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    border-left: none !important;
+    border-top: 1px solid var(--bdr) !important;
+  }
+  #bot {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    height: auto !important;
+  }
+  #table-eq {
+    bottom: 8px !important;
+    padding: 6px 10px !important;
+  }
+  #teq-formula {
+    font-size: 14px !important;
+  }
+
+  /* Molecule 3D tab: stack vertically with full-width canvas */
+  #mol3d-main, .mol3d-body, .mol3d-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+  }
+  #mol3d-sidebar, #mol3d-right, .mol3d-sidebar, .mol3d-props {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    max-height: 260px !important;
+    overflow-y: auto !important;
+  }
+  #mol3d-canvas-wrap, #mol3d-stage, .mol3d-viewport {
+    width: 100% !important;
+    min-height: 320px !important;
+    height: 320px !important;
+  }
+
+  /* Periodic Table: compact horizontal filter pills */
+  .pt-filters, #pt-filters {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100% !important;
+    gap: 4px !important;
+    padding-bottom: 4px;
+  }
+}
