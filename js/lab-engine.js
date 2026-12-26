@@ -4181,7 +4181,7 @@ function rebuildList(){
   const scroll=list.scrollTop;
   const qEl=document.getElementById('reagent-search');
   const q=qEl?qEl.value.trim().toLowerCase():'';
-  const matchChem=c=>!q||(c.n&&c.n.toLowerCase().includes(q))||(c.f&&c.f.toLowerCase().includes(q))||(c.id&&c.id.toLowerCase().includes(q));
+  const matchChem=c=>!q||(c.n&&c.n.toLowerCase().includes(q))||(c.f&&c.f.toLowerCase().includes(q))||(c.id&&c.id.toLowerCase().includes(q))||(c.desc&&c.desc.toLowerCase().includes(q));
   list.innerHTML='';
   if(q){
     const matches=ALL_CHEMS.filter(c=>!c.hidden&&matchChem(c));
