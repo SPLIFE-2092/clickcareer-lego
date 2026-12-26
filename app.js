@@ -31,6 +31,7 @@
   let state = {
     cleaned: false,
     holdingRibbon: false,
+    gogglesOn: false,
     burned: false,
     hasLead: false,
     hasKI: false,
@@ -39,6 +40,54 @@
     touchedWarm: false,
     done: false
   };
+
+  const studentSvgNoGoggles = `<svg viewBox="0 0 70 84" fill="none">
+    <path d="M16 82 C16 58, 54 58, 54 82 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+    <path d="M29 58 L35 69 L41 58" stroke="#0284c7" stroke-width="2"/>
+    <circle cx="35" cy="34" r="18" fill="#fed7aa" stroke="#9a3412" stroke-width="2.2"/>
+    <path d="M17 31 C17 16, 53 16, 53 31 C48 22, 22 22, 17 31 Z" fill="#1e293b"/>
+    <circle cx="29" cy="35" r="2.2" fill="#0f172a"/>
+    <circle cx="41" cy="35" r="2.2" fill="#0f172a"/>
+    <path d="M29 43 Q35 47 41 43" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+
+  const studentSvgWithGoggles = `<svg viewBox="0 0 70 84" fill="none">
+    <path d="M16 82 C16 58, 54 58, 54 82 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="2.5"/>
+    <path d="M29 58 L35 69 L41 58" stroke="#0284c7" stroke-width="2"/>
+    <circle cx="35" cy="34" r="18" fill="#fed7aa" stroke="#9a3412" stroke-width="2.2"/>
+    <path d="M17 31 C17 16, 53 16, 53 31 C48 22, 22 22, 17 31 Z" fill="#1e293b"/>
+    <rect x="20" y="29" width="30" height="11" rx="4.5" fill="#bae6fd" fill-opacity="0.78" stroke="#0284c7" stroke-width="2.5"/>
+    <line x1="17" y1="34" x2="20" y2="34" stroke="#0f172a" stroke-width="2.2"/>
+    <line x1="50" y1="34" x2="53" y2="34" stroke="#0f172a" stroke-width="2.2"/>
+    <circle cx="29" cy="34.5" r="2" fill="#0f172a"/>
+    <circle cx="41" cy="34.5" r="2" fill="#0f172a"/>
+    <path d="M29 44 Q35 48.5 41 44" stroke="#166534" stroke-width="2.2" stroke-linecap="round"/>
+  </svg>`;
+
+  const studentEl = document.createElement("div");
+  studentEl.className = "student-avatar";
+  studentEl.innerHTML = `${studentSvgNoGoggles}<span class="student-badge">No goggles</span>`;
+  board.appendChild(studentEl);
+
+  function putOnGoggles() {
+    if (state.gogglesOn) return;
+    state.gogglesOn = true;
+    studentEl.innerHTML = `${studentSvgWithGoggles}<span class="student-badge safe">Goggles ON</span>`;
+    if (items["safety-goggles"]) {
+      items["safety-goggles"].el.style.display = "none";
+    }
+    vibrate(20);
+    showToast("Shabaash! Student ne safety goggles pehen liye — ab aankhein safe hain.");
+  }
+
+  studentEl.addEventListener("click", () => {
+    if (selectedId === "safety-goggles" || items["safety-goggles"]) {
+      putOnGoggles();
+      clearSelection();
+    } else if (!state.gogglesOn) {
+      showToast("Search karke 'Safety Goggles' laao — phir is student ko pehnaao!");
+    }
+  });
 
   function showToast(msg) {
     toast.textContent = msg;
@@ -171,7 +220,7 @@
     boardEmpty.style.display = "none";
 
     if (id === "safety-goggles") {
-      showToast("Badhiya! Asli lab me goggles zaroor pehnein.");
+      showToast("Safety Goggles aa gaye! Tap karo ya student par drag karo.");
     } else {
       showToast(`${obj.label} board par aa gaya`);
     }
@@ -335,6 +384,12 @@
       el.classList.remove("dragging");
 
       if (!moved) {
+        // Direct tap on Safety Goggles puts them straight on the student
+        if (id === "safety-goggles") {
+          putOnGoggles();
+          clearSelection();
+          return;
+        }
         // Special tap on warm flask in Activity 1.3
         if (activityId === "activity-1-3" && id === "conical-flask" && state.hasAcid && !state.touchedWarm) {
           state.touchedWarm = true;
@@ -366,8 +421,17 @@
         return;
       }
 
-      // Drag-and-drop overlap check
+      // Dragging Safety Goggles onto the student puts them on
       const a = el.getBoundingClientRect();
+      if (id === "safety-goggles") {
+        const sb = studentEl.getBoundingClientRect();
+        if (!(a.right < sb.left || a.left > sb.right || a.bottom < sb.top || a.top > sb.bottom)) {
+          putOnGoggles();
+          clearSelection();
+          return;
+        }
+      }
+      // Drag-and-drop overlap check
       for (const otherId of Object.keys(items)) {
         if (otherId === id) continue;
         const b = items[otherId].el.getBoundingClientRect();
@@ -392,6 +456,7 @@
     state = {
       cleaned: false,
       holdingRibbon: false,
+      gogglesOn: false,
       burned: false,
       hasLead: false,
       hasKI: false,
@@ -400,6 +465,7 @@
       touchedWarm: false,
       done: false
     };
+    studentEl.innerHTML = `${studentSvgNoGoggles}<span class="student-badge">No goggles</span>`;
     boardEmpty.style.display = "grid";
     hintBox.classList.remove("show");
     resultCard.classList.remove("show");
