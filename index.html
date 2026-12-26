@@ -37,7 +37,6 @@
   <button class="tab" id="tab-calo" onclick="switchTab('calo')">🌡 Calorimetry</button>
   <button class="tab" id="tab-guide" onclick="switchTab('guide')">📖 Guide</button>
 </div>
-    <div class="sbadge safe" id="sbadge">✓ SAFE</div>
     <button id="btn-dark" onclick="toggleDark()">🌑 Dark</button>
     <button id="btn-uv" onclick="toggleUV()">🔦 UV</button>
     <button id="btn-cb" onclick="toggleColorblindMode()" title="Toggle Colorblind Accessibility Mode (A11y)">👁️ A11y</button>
@@ -63,6 +62,7 @@
         <div class="mbox" title="Illustrative reference pH for a single reagent; mixture pH is not calculated"><div class="mlbl">pH (ref.)</div><div class="mval" id="mph">—</div></div>
         <div class="mbox"><div class="mlbl">°C</div><div class="mval" id="mtmp">22</div></div>
         <div class="mbox"><div class="mlbl">mL</div><div class="mval" id="mvol">0</div></div>
+        <div class="sbadge safe" id="sbadge" style="align-self:center;">✓ SAFE</div>
         <div id="hud-cb" class="hud-cb-badge" style="display:none"></div>
       </div>
       <div id="rpop"><div class="re" id="re">⚗</div><div class="rn" id="rn"></div><div class="req" id="req"></div><div class="rd" id="rd"></div><div class="rpr" id="rpr"></div><div class="rconcept" id="rconcept"></div><div id="rcb-badge" class="rcb-badge" style="display:none"></div><button id="replay-btn" onclick="replayRxn()" title="Replay visual effect">▶ Replay</button></div>
