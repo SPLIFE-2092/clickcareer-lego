@@ -25,6 +25,37 @@
   resultObs.textContent = activity.observation;
   resultSafety.textContent = activity.safety;
 
+  // Add "Write your observation" + Slow-Mo Replay UI inside resultCard
+  const writeWrap = document.createElement("div");
+  writeWrap.className = "obs-write-wrap";
+  writeWrap.innerHTML = `
+    <input type="text" id="studentObsInput" class="obs-input" placeholder="Apne shabdon me likho: aapne kya dekha? (e.g. yellow precipitate bana...)" />
+    <div class="obs-actions">
+      <button type="button" id="checkObsBtn" class="btn btn-primary" style="padding:5px 10px;font-size:12px;">Check Answer</button>
+      <button type="button" id="replaySlowBtn" class="btn btn-hint" style="padding:5px 10px;font-size:12px;">Slow-Mo Replay ↺</button>
+    </div>
+  `;
+  resultCard.insertBefore(writeWrap, resultObs);
+  resultObs.style.display = "none";
+
+  const studentObsInput = document.getElementById("studentObsInput");
+  const checkObsBtn = document.getElementById("checkObsBtn");
+  const replaySlowBtn = document.getElementById("replaySlowBtn");
+
+  checkObsBtn.addEventListener("click", () => {
+    resultObs.style.display = "block";
+    const val = studentObsInput.value.trim();
+    if (val.length > 0) {
+      showToast("Shabaash! Apna jawab neeche sahi Observation se match karo.");
+    } else {
+      showToast("Dekho sahi Observation neeche aa gaya!");
+    }
+  });
+
+  replaySlowBtn.addEventListener("click", () => {
+    if (sceneRef) sceneRef.replayReaction(true);
+  });
+
   // Keep mobile keyboard CLOSED unless student taps Type
   searchInput.setAttribute("inputmode", "none");
   const kbdBtn = document.createElement("button");
@@ -248,6 +279,8 @@
     items = {};
     hintBox.classList.remove("show");
     resultCard.classList.remove("show");
+    resultObs.style.display = "none";
+    studentObsInput.value = "";
     if (sceneRef) sceneRef.scene.restart();
     updateStepUI();
     showToast("Lab table reset ho gaya!");
@@ -434,6 +467,8 @@
       }
       const W = this.scale.width;
       const H = this.scale.height;
+      // Hide top stepPill while Periodic Table modal is open
+      stepPill.style.display = "none";
       const ov = this.add.container(0, 0).setDepth(D_MODAL);
       const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x0f172a, 0.82).setInteractive();
       const boxW = Math.min(W - 16, 680);
@@ -534,10 +569,42 @@
       });
 
       closeBtn.on("pointerdown", () => {
+        stepPill.style.display = "";
         ov.destroy();
         this.openOverlay = null;
       });
       this.openOverlay = ov;
+    }
+
+    replayReaction(slow = true) {
+      const mult = slow ? 2.4 : 1;
+      if (activityId === "activity-1-1" && items["burner"]) {
+        const br = items["burner"];
+        this.cameras.main.shake(slow ? 500 : 320, 0.01);
+        this.burstParticles(br.x, br.y - 44, 0xffffff, 42, -120, 120, 820 * mult, 1.4);
+        this.burstParticles(br.x, br.y - 34, 0xfef08a, 28, -95, 95, 720 * mult, 1.1);
+        if (items["watch-glass"]) {
+          const wg = items["watch-glass"];
+          this.burstParticles(wg.x, wg.y - 26, 0xf1f5f9, 24, 65, 32, 900 * mult, 0.9);
+        }
+        this.studentReactionSequence();
+        playTone("crackle");
+        showToast("Slow-Mo Replay: Dazzling white flame aur safed MgO ash!");
+      } else if (activityId === "activity-1-2" && items["test-tube"]) {
+        const tt = items["test-tube"];
+        this.burstParticles(tt.x, tt.y - 16, 0xfacc15, 36, 78, 26, 950 * mult, 1.0);
+        this.burstParticles(tt.x, tt.y - 4, 0xeab308, 26, 60, 22, 1100 * mult, 0.85);
+        this.studentReactionSequence();
+        playTone("chime");
+        showToast("Slow-Mo Replay: Rang badla aur peela Lead Iodide precipitate neeche baitha!");
+      } else if (activityId === "activity-1-3" && items["conical-flask"]) {
+        const fl = items["conical-flask"];
+        this.burstParticles(fl.x, fl.y, 0xe0f2fe, 28, -98, 40, 850 * mult, 0.95);
+        this.burstParticles(fl.x, fl.y - 8, 0xf87171, 20, -90, 44, 880 * mult, 0.9);
+        this.studentReactionSequence();
+        playTone("fizz");
+        showToast("Slow-Mo Replay: H₂ bubbles aur flask ki garmi!");
+      }
     }
 
     buildAlmirahs(W, H) {
@@ -599,6 +666,8 @@
       // Subtle camera zoom-in feel
       this.tweens.add({ targets: this.cameras.main, zoom: 1.04, duration: 200, ease: "Quad.easeOut" });
 
+      // Hide top stepPill while Periodic Table modal is open
+      stepPill.style.display = "none";
       const ov = this.add.container(0, 0).setDepth(D_MODAL);
       const dim = this.add.rectangle(W / 2, H / 2, W, H, 0x0f172a, 0.72).setInteractive();
       const boxW = Math.min(W - 24, 520);
@@ -686,6 +755,7 @@
       });
 
       closeBtn.on("pointerdown", () => {
+        stepPill.style.display = "";
         this.tweens.add({ targets: this.cameras.main, zoom: 1, duration: 200, ease: "Quad.easeOut" });
         ov.destroy();
         this.openOverlay = null;

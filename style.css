@@ -698,6 +698,35 @@ html, body {
   border-radius: 8px;
 }
 
+.obs-write-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.obs-input {
+  width: 100%;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font-family: inherit;
+  outline: none;
+}
+
+.obs-input:focus {
+  border-color: var(--accent);
+}
+
+.obs-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .hint-box {
   margin-top: 6px;
   background: var(--warn-soft);
