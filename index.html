@@ -610,7 +610,10 @@
         <span class="ml-hdr-t">Molecules</span>
         <span class="ml-count" id="mol3d-count">—</span>
       </div>
-      <div class="ml-search"><input id="mol3d-search" type="text" placeholder="🔍 Search name or formula…" autocomplete="off"></div>
+      <div class="ml-search" style="display:flex;gap:6px;align-items:center;">
+        <input id="mol3d-search" type="text" placeholder="🔍 Search name or formula…" autocomplete="off" style="flex:1;min-width:0;">
+        <button type="button" id="mol3d-collapse-btn" onclick="var s=document.getElementById('mol3d-search');if(s){s.value='';s.dispatchEvent(new Event('input'));}" style="padding:5px 8px;font-size:10px;font-weight:700;background:#334155;color:#f8fafc;border:1px solid #475569;border-radius:6px;cursor:pointer;white-space:nowrap;">✕ Collapse</button>
+      </div>
       <div id="mol3d-list"></div>
       <select id="mol3d-select" style="display:none"><!-- 260921-g5r: hidden state holder — keeps the change-handler pipeline and openMol3D wiring --></select>
     </div>
